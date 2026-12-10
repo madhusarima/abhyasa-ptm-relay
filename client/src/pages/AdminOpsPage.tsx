@@ -1,0 +1,95 @@
+import { useRef, useState } from 'react';
+import { ApiError, api } from '../lib/api';
+import { useLoad } from '../lib/hooks';
+import { ErrorBox, Loading } from '../components/Shell';
+import SlotMatrix from '../components/SlotMatrix';
+import type { AdminSummary, ImportResult } from '../types';
+
+export default function AdminOpsPage() {
+  const { data, error, loading, reload } = useLoad(() => api.get<AdminSummary>('/api/admin/matrix'), [], ['relay:updated', 'matrix:changed']);
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [msg, setMsg] = useState('');
+  const [showPins, setShowPins] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+
+  async function upload(f: File | undefined) {
+    if (!f) return;
+    setMsg(''); setResult(null);
+    try { setResult(await api.postCsv<ImportResult>('/api/admin/import-students', await f.text())); await reload(); }
+    catch (e) { setMsg((e as ApiError).message); }
+    if (file.current) file.current.value = '';
+  }
+  async function exportCsv() {
+    setMsg('');
+    try { await api.download('/api/admin/export-csv', 'Abhyasa_Vidyalayam_PTM_10Nov2026_Attendance.csv'); }
+    catch (e) { setMsg((e as ApiError).message); }
+  }
+
+  if (loading && !data) return <Loading />;
+  if (error || !data) return <ErrorBox message={error?.message ?? ''} onRetry={reload} />;
+  const { totals: n, teachers } = data;
+
+  return (
+    <div className="stack stack--lg">
+      <h1>School office</h1>
+      {msg && <p className="notice notice--error" role="alert">{msg}</p>}
+
+      <dl className="counts counts--wide">
+        <div><dt>Children</dt><dd className="figure">{n.students}</dd></div>
+        <div><dt>Families</dt><dd className="figure">{n.families}</dd></div>
+        <div><dt>Families booked</dt><dd className="figure">{n.familiesBooked}</dd></div>
+        <div><dt>Meetings done</dt><dd className="figure">{n.attended} of {n.meetings}</dd></div>
+        <div><dt>In a meeting now</dt><dd className="figure">{n.inProgress}</dd></div>
+      </dl>
+
+      <section className="stack" aria-labelledby="imp">
+        <h2 id="imp">1. Load the student list</h2>
+        <p>Upload a CSV with these columns: admission_no, student_name, grade, class_code, parent_name, mobile_number. Children with the same mobile number become one family.</p>
+        <div className="btnrow">
+          <label className="btn btn--primary">
+            Choose CSV file
+            <input ref={file} className="visually-hidden-input" type="file" accept=".csv,text/csv" onChange={(e) => void upload(e.target.files?.[0])} />
+          </label>
+        </div>
+        {result && (
+          <div className={`notice ${result.errors.length ? 'notice--warn' : 'notice--live'}`} role="status">
+            <p><strong>{result.imported} children loaded</strong> into {result.families} families.</p>
+            {result.errors.length > 0 && (
+              <>
+                <p>{result.errors.length} rows need fixing:</p>
+                <ul className="plain">{result.errors.slice(0, 20).map((e) => <li key={e.line}>Line {e.line}: {e.reason}</li>)}</ul>
+              </>
+            )}
+          </div>
+        )}
+      </section>
+
+      <section className="stack" aria-labelledby="mx">
+        <h2 id="mx">2. Watch the desks live</h2>
+        <ul className="legend">
+          <li><span className="m m--free" />Free</li><li><span className="m m--pending" />Booked</li>
+          <li><span className="m m--in_progress" />In meeting</li><li><span className="m m--attended" />Done</li><li><span className="m m--skipped" />Skipped</li>
+        </ul>
+        <SlotMatrix teachers={teachers} />
+      </section>
+
+      <section className="stack" aria-labelledby="exp">
+        <h2 id="exp">3. Download attendance</h2>
+        <div className="btnrow"><button type="button" className="btn btn--primary" onClick={exportCsv}>Download attendance CSV</button></div>
+      </section>
+
+      <section className="stack" aria-labelledby="pins">
+        <h2 id="pins">Teacher desk PINs</h2>
+        <div className="btnrow"><button type="button" className="btn btn--ghost btn--sm" aria-pressed={showPins} onClick={() => setShowPins(!showPins)}>{showPins ? 'Hide PINs' : 'Show PINs'}</button></div>
+        <table className="table">
+          <thead><tr><th scope="col">Desk</th><th scope="col">Teacher</th><th scope="col">PIN</th><th scope="col">Status</th></tr></thead>
+          <tbody>
+            {teachers.map((t) => (
+              <tr key={t.id}><td>{t.deskLabel}</td><td>{t.name}</td><td className="num">{showPins ? t.deskPin : '••••'}</td><td>{t.isPaused ? 'Paused' : 'Open'}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
