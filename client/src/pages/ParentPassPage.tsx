@@ -10,7 +10,7 @@ const EVENTS = ['relay:updated', 'queue:shifted', 'teacher:paused'];
 
 export default function ParentPassPage() {
   const { t } = useLang();
-  const { data, error, loading, reload } = useLoad(() => api.get<Pass>('/api/family/pass'), [], EVENTS);
+  const { data, error, loading, reload } = useLoad(() => api.get<Pass>('/api/family/pass'), [], EVENTS, 5000);
   const liveCount = useCountdown(data?.live?.startedAtMs, data?.durationSec ?? 300);
 
   if (loading && !data) return <Loading />;

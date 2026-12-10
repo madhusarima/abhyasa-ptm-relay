@@ -3,7 +3,12 @@
 Slot booking and live meeting relay for the PTM on Tuesday 10 November 2026.
 Parents pick one zero-wait route through all their children's teachers; teachers tap **Start meeting** to run a shared 5:00 timer; the office watches all 16 desks.
 
-## Run it
+## Two ways to run it
+
+- **Hostinger Premium (PHP + MySQL):** the `hostinger/` folder. Follow `HOSTINGER.md`. Rebuild the screens with `npm run build:php`; check the PHP side with `npm run test:php`.
+- **Any Node 22 host:** `server/` and `client/` as described below.
+
+## Run it (Node version)
 
 ```bash
 npm install

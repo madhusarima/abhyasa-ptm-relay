@@ -7,7 +7,7 @@ import type { Queue, QueueItem } from '../types';
 const EVENTS = ['relay:updated', 'queue:shifted', 'teacher:paused'];
 
 export default function TeacherDeskPage() {
-  const { data, error, loading, reload } = useLoad(() => api.get<Queue>('/api/teacher/queue'), [], EVENTS);
+  const { data, error, loading, reload } = useLoad(() => api.get<Queue>('/api/teacher/queue'), [], EVENTS, 3000);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const [sound, setSound] = useState(false);

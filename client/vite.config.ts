@@ -4,7 +4,8 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   root: __dirname,
   plugins: [react()],
-  build: { outDir: 'dist', emptyOutDir: true },
+  // VITE_OUT / VITE_KEEP_OUT let the Hostinger build write beside the PHP files without deleting them.
+  build: { outDir: process.env.VITE_OUT || 'dist', emptyOutDir: process.env.VITE_KEEP_OUT !== '1' },
   server: {
     port: 5173,
     proxy: {

@@ -17,7 +17,7 @@ export default function ParentBookPage() {
   const [notice, setNotice] = useState('');
   const bundles = useLoad(
     () => api.get<{ bundles: Bundle[] }>(`/api/bookings/bundles?window=${win}`),
-    [win], ['matrix:changed'],
+    [win], ['matrix:changed'], 8000,
   );
   const [picked, setPicked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

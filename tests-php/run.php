@@ -1,0 +1,99 @@
+<?php
+// Plain PHP checks for the Hostinger version: php tests-php/run.php  (uses a temporary SQLite file)
+$tmp = sys_get_temp_dir() . '/ptm-test-' . getmypid();
+@mkdir($tmp);
+file_put_contents("$tmp/config.php", "<?php return " . var_export([
+    'db' => ['driver' => 'sqlite', 'path' => "$tmp/t.db"], 'secret' => 'test-secret', 'adminPin' => '123456',
+    'eventDate' => '2026-11-10', 'durationSec' => 300, 'changeoverSec' => 60], true) . ";");
+putenv("PTM_CONFIG=$tmp/config.php");
+$h = __DIR__ . '/../hostinger/core/';
+foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import'] as $f) require_once "$h$f.php";
+
+$pass = 0; $fail = 0;
+function check(bool $ok, string $what): void { global $pass, $fail; if ($ok) { $pass++; } else { $fail++; echo "FAIL: $what\n"; } }
+function throws(callable $f, string $code = ''): bool { try { $f(); return false; } catch (AppError $e) { return $code === '' || $e->codeName === $code; } }
+
+ensureSchema(); ensureSchema(); // twice: must be safe to repeat
+check(scalar('SELECT COUNT(*) FROM teachers') === 16, '16 teachers');
+foreach (['LKG' => 1, 'UKG' => 1, '1st' => 4, '3rd' => 4, '6th' => 7, '7th' => 6, '8th' => 8, '9th' => 8, '10th' => 8] as $g => $n) check(count(requiredDesks($g)) === $n, "$g needs $n desks");
+$raja = array_values(array_filter(requiredDesks('8th'), fn($d) => $d['teacherName'] === 'RajaShekar'))[0];
+check($raja['subjectsLabel'] === 'Social Studies + General Studies + Current Affairs', 'RajaShekar merged');
+
+check(makePin('601', '9440579922') === '601922', 'PIN formula');
+check(normalizeMobile('+91 98480-11223') === '9848011223' && normalizeMobile('09848011223') === '9848011223', 'mobile normalising');
+check(normalizeGrade('3') === '3rd' && normalizeGrade('Class 10') === '10th' && normalizeGrade('ukg') === 'UKG' && normalizeGrade('12') === null, 'grade normalising');
+
+$csv = "admission_no,student_name,grade,class_code,parent_name,mobile_number\nA1,Aarav,3rd,301,Ramesh,+91 98480-11223\nA2,Ananya,8th,802,Ramesh,09848011223\nD1,Devika,6th,601,Meera,9440579922\nX1,Bad,12th,101,P,9999999999\nX2,Bad2,3rd,301,P,123\n";
+$r = importStudents($csv);
+check($r['imported'] === 3 && $r['families'] === 2 && count($r['errors']) === 2, 'import counts');
+check(scalar("SELECT COUNT(DISTINCT family_id) FROM students WHERE id IN ('A1','A2')") === 1, 'siblings share a family');
+check(row("SELECT login_pin FROM students WHERE id = 'A2'")['login_pin'] === '802223', 'sibling PIN');
+
+// bundles: no buffer slots, no idle gaps, wing gap
+foreach (['MORNING', 'AFTERNOON'] as $w) {
+    $bs = findBundles('FAM-9440579922', $w);
+    check(count($bs) > 0 && $bs[0]['totalDesks'] === 7, "$w bundles exist with 7 desks");
+    foreach ($bs as $b) {
+        $sl = array_column($b['steps'], 'slotIndex');
+        foreach ($sl as $i => $s) {
+            check(!isBuffer($s), 'no buffer slot used');
+            if ($i) for ($k = $sl[$i - 1] + 1; $k < $s; $k++) check(isBuffer($k), 'gaps are only buffers');
+        }
+    }
+}
+$sib = findBundles('FAM-9848011223', 'MORNING');
+check(count($sib) > 0 && $sib[0]['totalDesks'] === 12, 'sibling bundle has 12 desks');
+foreach ($sib as $b) for ($i = 1; $i < count($b['steps']); $i++) {
+    if (wingOfGrade($b['steps'][$i]['grade']) !== wingOfGrade($b['steps'][$i - 1]['grade'])) check($b['steps'][$i]['slotIndex'] - $b['steps'][$i - 1]['slotIndex'] >= 2, 'wing walk gap');
+}
+
+// lock + race: 20 families, same plan
+$first = findBundles('FAM-9440579922', 'MORNING')[0]['steps'];
+$ins = ['admission_no,student_name,grade,class_code,parent_name,mobile_number'];
+for ($i = 0; $i < 20; $i++) $ins[] = sprintf('S%d,Kid%d,UKG,002,P%d,90000000%02d', $i, $i, $i, $i);
+importStudents(implode("\n", $ins));
+$plan = findBundles('FAM-9000000000', 'MORNING')[0]['steps'];
+$ok = $taken = 0;
+for ($i = 0; $i < 20; $i++) {
+    $steps = array_map(fn($s) => ['studentId' => "S$i", 'teacherId' => $s['teacherId'], 'slotIndex' => $s['slotIndex'], 'sequenceOrder' => $s['sequenceOrder']], $plan);
+    try { lockBundle(sprintf('FAM-90000000%02d', $i), $steps); $ok++; } catch (AppError $e) { if ($e->codeName === 'SLOT_TAKEN') $taken++; }
+}
+check($ok === 1 && $taken === 19, "race: 1 wins, 19 conflict (got $ok / $taken)");
+check(scalar("SELECT COUNT(*) FROM bookings WHERE student_id LIKE 'S%'") === 1, 'no orphan rows after conflicts');
+
+// re-booking replaces the old pending plan; bad plans rejected
+$two = findBundles('FAM-9440579922', 'MORNING');
+lockBundle('FAM-9440579922', array_map(fn($s) => array_intersect_key($s, array_flip(['studentId', 'teacherId', 'slotIndex', 'sequenceOrder'])), $two[0]['steps']));
+lockBundle('FAM-9440579922', array_map(fn($s) => array_intersect_key($s, array_flip(['studentId', 'teacherId', 'slotIndex', 'sequenceOrder'])), $two[1]['steps']));
+check(scalar("SELECT COUNT(*) FROM bookings WHERE family_id = 'FAM-9440579922'") === 7, 're-book keeps exactly 7 rows');
+check(throws(fn() => lockBundle('FAM-9440579922', [['studentId' => 'D1', 'teacherId' => 'T01', 'slotIndex' => 9, 'sequenceOrder' => 1]]), 'BAD_BUNDLE'), 'wrong plan rejected');
+
+// live relay
+$bk = bookingViews('WHERE b.family_id = ? ORDER BY b.sequence_order', ['FAM-9440579922']);
+[$b1, $b2] = $bk;
+check($b1['attendance'] === 'ABSENT', 'absent until started');
+$s = startMeeting($b1['id'], $b1['teacherId'], 1000);
+check($s['status'] === 'IN_PROGRESS' && $s['attendance'] === 'PRESENT' && $s['startedAtMs'] === 1000, 'start records attendance');
+check(throws(fn() => startMeeting($b2['id'], $b2['teacherId']), 'FAMILY_BUSY'), 'family cannot be at two desks');
+check(throws(fn() => startMeeting($b1['id'], $b2['teacherId']), 'WRONG_DESK'), 'wrong desk blocked');
+$q = teacherQueue($b2['teacherId']);
+check($q['queue'][0]['busyAt']['teacherName'] === $b1['teacherName'], 'queue shows busy at other desk');
+$p = familyPass('FAM-9440579922', 101000);
+check($p['live']['id'] === $b1['id'] && $p['waitSec'] === 200 + 60, 'pass shows live and wait estimate');
+completeMeeting($b1['id'], $b1['teacherId'], 5000);
+check(startMeeting($b2['id'], $b2['teacherId'], 6000)['status'] === 'IN_PROGRESS', 'next desk can start after release');
+check(revertStart($b2['id'], $b2['teacherId'])['status'] === 'PENDING', 'undo start');
+check(skipMeeting($b2['id'], $b2['teacherId'])['status'] === 'SKIPPED' && requeueMeeting($b2['id'], $b2['teacherId'])['status'] === 'PENDING', 'skip and put back');
+$t = 10000;
+foreach (array_slice($bk, 1) as $b) { startMeeting($b['id'], $b['teacherId'], $t += 1000); completeMeeting($b['id'], $b['teacherId'], $t += 1000); }
+check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261110-9440579922', 'gate pass after all desks');
+
+// tokens, CSV, summary
+$tok = signToken(['role' => 'parent', 'familyId' => 'FAM-1']);
+check(verifyToken($tok)['familyId'] === 'FAM-1' && verifyToken($tok . 'x') === null && verifyToken(signToken(['role' => 'x'], -5)) === null, 'token sign, tamper, expiry');
+check(str_contains(attendanceCsv(), 'Slot time') && csvSafe('=1+1') === "'=1+1", 'csv export and formula guard');
+check(adminSummary()['totals']['attended'] === 7, 'admin totals');
+
+array_map('unlink', glob("$tmp/*")); @rmdir($tmp);
+echo "PHP checks: $pass passed, $fail failed\n";
+exit($fail ? 1 : 0);

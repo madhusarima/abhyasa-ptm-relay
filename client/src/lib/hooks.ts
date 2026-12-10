@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, serverNow } from './api';
 import { onSocket } from './socket';
 
-// Loads data, and reloads it when the server pushes a change, when the tab comes back, and every 20 s as a safety net.
-export function useLoad<T>(fn: () => Promise<T>, deps: unknown[], events: string[] = []) {
+// Loads data, and keeps it fresh: pushed changes (Node build) or polling, plus a reload when the tab comes back.
+// Hosts without WebSockets (Hostinger web plans) refresh by polling; the Node build can listen for pushes instead.
+const SOCKET = import.meta.env.VITE_REALTIME === 'socket';
+
+export function useLoad<T>(fn: () => Promise<T>, deps: unknown[], events: string[] = [], pollMs = 4000) {
   const [state, setState] = useState<{ data?: T; error?: ApiError; loading: boolean }>({ loading: true });
   const seq = useRef(0);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -21,8 +24,8 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[], events: string
     if (!events.length) return;
     let timer: ReturnType<typeof setTimeout>;
     const soon = () => { clearTimeout(timer); timer = setTimeout(() => void reload(), 120); };
-    const offs = [...events, 'connect'].map((ev) => onSocket(ev, soon));
-    const poll = setInterval(() => void reload(), 20000);
+    const offs = SOCKET ? [...events, 'connect'].map((ev) => onSocket(ev, soon)) : [];
+    const poll = setInterval(() => { if (!document.hidden) void reload(); }, SOCKET ? 20000 : pollMs);
     const vis = () => { if (!document.hidden) void reload(); };
     document.addEventListener('visibilitychange', vis);
     return () => { offs.forEach((o) => o()); clearInterval(poll); clearTimeout(timer); document.removeEventListener('visibilitychange', vis); };

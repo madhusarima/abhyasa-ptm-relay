@@ -3,3 +3,5 @@ node_modules/
 server/data/*.db*
 
 .hallmark/
+hostinger/core/config.php
+hostinger/core/installed.lock

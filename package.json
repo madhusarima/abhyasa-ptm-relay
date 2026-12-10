@@ -11,12 +11,14 @@
     "dev": "concurrently -k -n server,client \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "node --watch --env-file-if-exists=.env server/src/index.js",
     "dev:client": "vite --config client/vite.config.ts",
-    "build": "vite build --config client/vite.config.ts",
+    "build": "VITE_REALTIME=socket vite build --config client/vite.config.ts",
     "start": "node server/src/index.js",
     "seed:demo": "node --env-file-if-exists=.env server/src/db/demo.js",
     "typecheck": "tsc -p client --noEmit",
     "lint": "npm run typecheck",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:php": "node scripts/build-php.mjs",
+    "test:php": "php tests-php/run.php"
   },
   "dependencies": {
     "express": "^4.21.0",

@@ -137,6 +137,15 @@ export function createApp(db, cfg) {
     io.to('admin:global').emit('matrix:changed', { slots: [], serverNowMs: Date.now() });
     res.json(result);
   }));
+  app.post('/api/admin/reset', admin, wrap((req, res) => {
+    if (req.body?.confirm !== 'RESET') throw new AppError(400, 'CONFIRM_NEEDED', 'Type RESET to confirm.');
+    db.transaction(() => {
+      db.prepare('DELETE FROM bookings').run();
+      if (req.body?.scope === 'all') { db.prepare('DELETE FROM students').run(); db.prepare('DELETE FROM families').run(); }
+    })();
+    io.to('admin:global').to('parents').emit('matrix:changed', { slots: [], serverNowMs: Date.now() });
+    res.json({ ok: true });
+  }));
   app.get('/api/admin/export-csv', admin, wrap((_req, res) => {
     res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="Abhyasa_Vidyalayam_PTM_10Nov2026_Attendance.csv"' });
     res.send('﻿' + attendanceCsv(db, cfg));

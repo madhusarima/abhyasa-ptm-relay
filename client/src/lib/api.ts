@@ -23,7 +23,7 @@ export class ApiError extends Error {
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const s = getSession();
   const headers = new Headers(init.headers);
-  if (s) headers.set('Authorization', `Bearer ${s.token}`);
+  if (s) { headers.set('Authorization', `Bearer ${s.token}`); headers.set('X-Auth-Token', s.token); }
   let res: Response;
   try { res = await fetch(path, { ...init, headers }); }
   catch { throw new ApiError(0, 'OFFLINE', 'No connection. Check your internet and try again.'); }
@@ -48,7 +48,7 @@ export const api = {
   postCsv: <T>(path: string, text: string) => call<T>(path, { method: 'POST', headers: { 'Content-Type': 'text/csv' }, body: text }),
   async download(path: string, filename: string) {
     const s = getSession();
-    const res = await fetch(path, { headers: s ? { Authorization: `Bearer ${s.token}` } : {} });
+    const res = await fetch(path, { headers: s ? { Authorization: `Bearer ${s.token}`, 'X-Auth-Token': s.token } : {} });
     if (!res.ok) throw new ApiError(res.status, 'ERROR', 'Could not download the file.');
     const url = URL.createObjectURL(await res.blob());
     const a = Object.assign(document.createElement('a'), { href: url, download: filename });

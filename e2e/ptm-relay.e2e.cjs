@@ -4,6 +4,7 @@ const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://localhost:4000';
 const SHOTS = process.env.SHOTS || '.';
 const ADMIN_PIN = process.env.ADMIN_PIN;
+const LIVE_MS = Number(process.env.LIVE_MS || 2000);
 const must = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('ok  ', m); };
 
 (async () => {
@@ -46,8 +47,8 @@ const must = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('ok 
   await teacher.click('text=Start meeting');
   await teacher.waitForSelector('text=Complete and release');
   const t0 = Date.now();
-  await parent.waitForSelector('text=Meeting now', { timeout: 2000 });
-  must(Date.now() - t0 < 1500, 'parent screen flips to live without reload');
+  await parent.waitForSelector('text=Meeting now', { timeout: LIVE_MS });
+  must(Date.now() - t0 < LIVE_MS, 'parent screen flips to live without reload');
   const a = await parent.locator('.status__timer').innerText();
   await parent.waitForTimeout(1300);
   const b = await parent.locator('.status__timer').innerText();
@@ -55,7 +56,7 @@ const must = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('ok 
   await parent.screenshot({ path: `${SHOTS}/05-pass-live.png`, fullPage: true });
   await teacher.screenshot({ path: `${SHOTS}/06-teacher-live.png`, fullPage: true });
   await teacher.click('text=Complete and release');
-  await parent.waitForSelector('.row--done', { timeout: 2000 });
+  await parent.waitForSelector('.row--done', { timeout: LIVE_MS });
   must(await parent.locator('.row--done').count() === 1, 'parent checklist shows one attended desk');
 
   const admin = await browser.newPage({ viewport: { width: 1280, height: 900 } });

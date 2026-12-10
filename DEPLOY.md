@@ -1,11 +1,13 @@
-# Deploying on Hostinger (Premium Web Hosting, Node.js app)
+# Deploying
 
-Hostinger Web plans do not allow WebSockets, so the app uses HTTP long-polling (already set). The client is
-committed in `client/dist`, so Hostinger does not need to build it. Run `npm run build` and commit `client/dist`
-whenever the screens change.
+The recommended route for a Hostinger Premium plan is **HOSTINGER.md** (PHP + MySQL, no extra cost).
+The notes below are for a host that can run Node.js (`server/` + `client/`).
+
+This version uses HTTP long-polling or WebSockets as the host allows. The screens are committed in `client/dist`, so
+the host does not need to build them. Run `npm run build` and commit `client/dist` whenever the screens change.
 
 ## 1. Create the web app
-1. hPanel, then Websites, then Add Website, then **Node.js Apps**.
+1. In your host's panel, create a **Node.js app** (Hostinger shows this only on some paid plans).
 2. Connect GitHub and pick the repo `abhyasa-ptm-relay` and the branch `main`.
 3. Leave the **root directory** empty (the app is the whole repo).
 4. Choose Node.js **22.x** (or 24.x).

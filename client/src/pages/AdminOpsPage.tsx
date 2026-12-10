@@ -6,7 +6,7 @@ import SlotMatrix from '../components/SlotMatrix';
 import type { AdminSummary, ImportResult } from '../types';
 
 export default function AdminOpsPage() {
-  const { data, error, loading, reload } = useLoad(() => api.get<AdminSummary>('/api/admin/matrix'), [], ['relay:updated', 'matrix:changed']);
+  const { data, error, loading, reload } = useLoad(() => api.get<AdminSummary>('/api/admin/matrix'), [], ['relay:updated', 'matrix:changed'], 5000);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [msg, setMsg] = useState('');
   const [showPins, setShowPins] = useState(false);
@@ -22,6 +22,14 @@ export default function AdminOpsPage() {
   async function exportCsv() {
     setMsg('');
     try { await api.download('/api/admin/export-csv', 'Abhyasa_Vidyalayam_PTM_10Nov2026_Attendance.csv'); }
+    catch (e) { setMsg((e as ApiError).message); }
+  }
+
+  async function reset(scope: 'bookings' | 'all') {
+    const word = window.prompt(scope === 'all' ? 'This deletes ALL students and bookings. Type RESET to confirm.' : 'This deletes all bookings and attendance (students stay). Type RESET to confirm.');
+    if (word !== 'RESET') return;
+    setMsg(''); setResult(null);
+    try { await api.post('/api/admin/reset', { scope, confirm: 'RESET' }); await reload(); }
     catch (e) { setMsg((e as ApiError).message); }
   }
 
@@ -76,6 +84,15 @@ export default function AdminOpsPage() {
       <section className="stack" aria-labelledby="exp">
         <h2 id="exp">3. Download attendance</h2>
         <div className="btnrow"><button type="button" className="btn btn--primary" onClick={exportCsv}>Download attendance CSV</button></div>
+      </section>
+
+      <section className="stack" aria-labelledby="rst">
+        <h2 id="rst">Clear test data</h2>
+        <p>Use after your practice run, before loading the real student list.</p>
+        <div className="btnrow">
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => void reset('bookings')}>Clear bookings only</button>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => void reset('all')}>Clear students and bookings</button>
+        </div>
       </section>
 
       <section className="stack" aria-labelledby="pins">
