@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { getSession, setSession } from '../lib/api';
 import { navigate, useLocation } from '../lib/router';
 import { setLang, useLang } from '../lib/i18n';
+import { usePlanEvents } from '../lib/events';
+import PlanToast from './PlanToast';
 
 export function LangSwitch() {
   const { lang } = useLang();
@@ -17,8 +19,10 @@ export function Shell({ children, tabs, wide }: { children: ReactNode; tabs?: { 
   const s = getSession();
   const path = useLocation().split('?')[0];
   const { t } = useLang();
+  usePlanEvents();
   return (
     <>
+      <PlanToast />
       <header className="topbar">
         <div className="container topbar__in">
           <a className="brand" href="/" onClick={(e) => { e.preventDefault(); navigate('/'); }}>

@@ -54,6 +54,8 @@ function place(groups, taken, start, end) {
   return dfs(0, groups[0].desks, start) ? steps : null;
 }
 
+import { recentFreedKeys } from './eventService.js';
+
 export function findBundles(db, familyId, windowName, max = 4) {
   const win = WINDOWS[windowName];
   if (!win) throw new AppError(400, 'BAD_WINDOW', 'Choose MORNING or AFTERNOON.');
@@ -82,7 +84,14 @@ export function findBundles(db, familyId, windowName, max = 4) {
       break;
     }
   }
-  const picks = found.length <= max ? found : Array.from({ length: max }, (_, i) => found[Math.round((i * (found.length - 1)) / (max - 1))]);
+  // Plans that use a time somebody just gave back go first (at most two), so those times are easy to grab.
+  const hot = recentFreedKeys(db);
+  const opened = (steps) => steps.filter((s) => hot.has(`${s.desk.teacherId}|${s.slotIndex}`)).length;
+  const fresh = found.filter((st) => opened(st) > 0).slice(0, Math.min(2, max - 1));
+  const rest = found.filter((st) => !fresh.includes(st));
+  const room = max - fresh.length;
+  const spread = rest.length <= room ? rest : Array.from({ length: room }, (_, i) => rest[room > 1 ? Math.round((i * (rest.length - 1)) / (room - 1)) : 0]);
+  const picks = [...fresh, ...spread];
   return picks.map((steps) => {
     const out = steps.map((s, i) => ({
       sequenceOrder: i + 1,
@@ -103,6 +112,8 @@ export function findBundles(db, familyId, windowName, max = 4) {
       endTime: slotEndTime(last.slotIndex),
       totalDesks: out.length,
       steps: out,
+      justOpened: opened(steps) > 0,
+      openedCount: opened(steps),
     };
   });
 }

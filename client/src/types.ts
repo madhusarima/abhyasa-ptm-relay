@@ -14,7 +14,7 @@ export interface Step {
   sequenceOrder: number; studentId: string; studentName: string; grade: string; teacherId: string; teacherName: string;
   deskLabel: string; subjectsLabel: string; slotIndex: number; slotTime: string;
 }
-export interface Bundle { bundleId: string; startTime: string; endTime: string; totalDesks: number; steps: Step[] }
+export interface Bundle { bundleId: string; startTime: string; endTime: string; totalDesks: number; steps: Step[]; justOpened?: boolean; openedCount?: number }
 export interface Pass {
   family: { id: string; parentName: string }; siblings: { id: string; studentName: string; grade: string }[];
   bookings: Booking[]; live: Booking | null; next: Booking | null; waitSec: number | null;

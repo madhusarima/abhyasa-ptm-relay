@@ -55,3 +55,11 @@ CREATE TABLE IF NOT EXISTS bookings (
 );
 CREATE INDEX IF NOT EXISTS idx_bookings_teacher_slot ON bookings(teacher_id, slot_index);
 CREATE INDEX IF NOT EXISTS idx_bookings_family_seq ON bookings(family_id, sequence_order);
+
+CREATE TABLE IF NOT EXISTS events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL,
+  at_ms INTEGER NOT NULL,
+  family_id TEXT NOT NULL,
+  payload TEXT NOT NULL
+);

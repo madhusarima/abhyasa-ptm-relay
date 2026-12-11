@@ -1,14 +1,14 @@
 /* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind (deal 1/3, seed school-parent-teacher-meeting-9d44·1acb7a4c·2026-12-10·r0)
  * nav: ink top bar with square tab cells · signature: the route, one numbered stop per desk, and the live timer plate · states: loading, empty, error, full · wayfind: platform
- * axes: light/mono/cool · posture: committed · contrast: pass · v2.0.0 */
+ * axes: light/mono/cool · posture: committed · contrast: pass · type: Atkinson Hyperlegible body, Chivo Mono figures (by request, mobile readability) · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V3 · weakest: V, an app screen has little room to vary its shell; the route and the timer plate carry the identity instead */
 @import url("./tokens.css");
 @import url("./base.css");
 
 :root {
   --text-figure: clamp(3.5rem, 18vw, 6rem);
-  --control-h: 48px;
-  --control-big: 64px;
+  --control-h: 52px;
+  --control-big: 68px;
   --col-narrow: 46rem;
 }
 
@@ -71,7 +71,7 @@ small, th, figcaption, dt { font-weight: 500; }
 .btn--primary:hover { background: var(--color-ink); border-color: var(--color-ink); }
 .btn--ghost { color: var(--color-ink); border-color: var(--color-ink); background: var(--color-paper-3); }
 .btn--ghost[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); }
-.btn--sm { min-height: 40px; padding: var(--space-xs) var(--space-md); font-size: var(--text-sm); }
+.btn--sm { min-height: 44px; padding: var(--space-xs) var(--space-md); font-size: var(--text-sm); }
 .btn--big { min-height: var(--control-big); font-size: var(--text-lg); width: 100%; }
 .btn--block { width: 100%; }
 .btnrow { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
@@ -86,7 +86,7 @@ label.btn:focus-within { outline: 2px solid var(--color-focus); outline-offset: 
 /* ---- forms ---- */
 .field { display: grid; gap: var(--space-xs); }
 .field__label { font-weight: 500; font-size: var(--text-sm); color: var(--color-ink-2); }
-.input { width: 100%; min-height: 52px; padding: 0 var(--space-md); border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-3); color: var(--color-ink); border-radius: 0; font-size: var(--text-md); }
+.input { width: 100%; min-height: 56px; padding: 0 var(--space-md); border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-3); color: var(--color-ink); border-radius: 0; font-size: var(--text-md); }
 .input::placeholder { color: var(--color-muted); }
 .input--pin { font-size: var(--text-2xl); font-weight: 800; text-align: center; letter-spacing: 0.12em; min-height: 64px; }
 select.input { padding-right: var(--space-sm); }
@@ -99,7 +99,7 @@ select.input { padding-right: var(--space-sm); }
 .skeleton { height: 160px; border: var(--rule-bar) solid var(--color-rule); background: var(--color-paper-2); }
 
 /* ---- sign plates and figures ---- */
-.figure { font-weight: 800; font-variant-numeric: tabular-nums; }
+.figure { font-family: var(--font-figure); font-weight: 700; font-variant-numeric: tabular-nums; }
 .figure--lg { font-size: var(--text-3xl); line-height: 1; }
 .figure--md { font-size: var(--text-xl); line-height: 1.1; }
 .plate { display: grid; gap: var(--space-2xs); background: var(--color-ink); color: var(--color-paper); padding: var(--space-sm) var(--space-md); border: var(--rule-bar) solid var(--color-ink); }
@@ -146,7 +146,7 @@ select.input { padding-right: var(--space-sm); }
   .row--q .row__side { justify-content: flex-start; }
 }
 
-.badge { display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--space-sm); border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-3); color: var(--color-ink); font-size: var(--text-sm); font-weight: 800; text-align: left; }
+.badge { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--space-sm); border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-3); color: var(--color-ink); font-size: var(--text-sm); font-weight: 800; text-align: left; }
 .badge--ready { background: var(--color-paper-3); }
 .badge--busy { background: var(--color-accent-2); }
 .badge--live { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
@@ -184,7 +184,7 @@ select.input { padding-right: var(--space-sm); }
 /* ---- booking plans ---- */
 .plans { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); }
 .plan { border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-3); }
-.plan__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-md); align-items: center; width: 100%; min-height: 76px; padding: var(--space-sm) var(--space-md); background: transparent; color: inherit; border: 0; text-align: left; cursor: pointer; border-radius: 0; }
+.plan__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-md); align-items: center; width: 100%; min-height: 84px; padding: var(--space-sm) var(--space-md); background: transparent; color: inherit; border: 0; text-align: left; cursor: pointer; border-radius: 0; }
 .plan__head:hover { background: var(--color-paper-2); }
 .plan__pick { font-weight: 800; font-size: var(--text-sm); border: var(--rule-bar) solid currentColor; padding: var(--space-2xs) var(--space-sm); }
 .plan--on { background: var(--color-paper-3); }
@@ -246,3 +246,37 @@ select.input { padding-right: var(--space-sm); }
   .status { padding: var(--space-md); }
   .who { display: none; }
 }
+
+/* ---- cancel, just-opened plans, and the screen-wide notice ---- */
+.btn--danger { color: var(--color-error); border-color: var(--color-error); background: var(--color-paper-3); }
+.btn--danger:hover { background: var(--color-paper-2); }
+.btn--solid { background: var(--color-error); border-color: var(--color-error); color: var(--color-accent-ink); }
+.btn--solid:hover { background: var(--color-ink); border-color: var(--color-ink); }
+.notice--ok { border-color: var(--color-success); }
+.notice p, .notice .btnrow { max-width: none; }
+.confirm { display: grid; gap: var(--space-md); padding: var(--space-lg); border: var(--rule-bar) solid var(--color-error); background: var(--color-paper-3); }
+.confirm h2 { font-size: var(--text-xl); }
+.confirm .btn { flex: 1 1 14rem; }
+.plan--fresh { box-shadow: inset 8px 0 0 var(--color-accent-2); }
+.plan__fresh { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; padding: 0 var(--space-md) var(--space-sm); font-weight: 700; }
+.plan--on .plan__fresh { background: var(--color-paper-3); padding-top: var(--space-sm); }
+
+.toast { position: fixed; z-index: var(--z-toast); top: var(--space-sm); inset-inline: var(--space-sm); display: grid; justify-items: center; pointer-events: none; }
+.toast__in { position: relative; pointer-events: auto; display: grid; gap: var(--space-sm); width: min(100%, 36rem); padding: var(--space-lg);
+  background: var(--color-ink); color: var(--color-paper); border: var(--rule-bar) solid var(--color-accent-2); box-shadow: var(--shadow-card); overflow: hidden;
+  animation: toast-in var(--dur-short) var(--ease-out) both; }
+.toast__title { font-size: var(--text-xl); color: var(--color-accent-2); max-width: none; }
+.toast__lead { font-size: var(--text-lg); font-weight: 700; }
+.toast__times { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-xs); font-size: var(--text-md); }
+.toast__times .figure { color: var(--color-accent-2); margin-right: var(--space-2xs); }
+.toast .muted { color: var(--color-paper-2); }
+.toast .btn { min-height: 56px; flex: 1 1 12rem; }
+.toast .btn--ghost { background: transparent; color: var(--color-paper); border-color: var(--color-paper); }
+.toast .btn--ghost:hover { background: var(--color-ink-2); }
+.toast .btn--primary { background: var(--color-accent-2); border-color: var(--color-accent-2); color: var(--color-ink); }
+.toast .btn--primary:hover { background: var(--color-paper); border-color: var(--color-paper); }
+.toast :focus-visible { outline-color: var(--color-accent-2); }
+.toast__timer { position: absolute; inset-inline: 0; bottom: 0; height: 6px; background: var(--color-accent-2); transform-origin: left center; animation: toast-timer 25s linear both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
+@keyframes toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (max-width: 40rem) { html { -webkit-text-size-adjust: 100%; } }

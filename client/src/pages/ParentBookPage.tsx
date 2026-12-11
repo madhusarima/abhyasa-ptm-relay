@@ -4,6 +4,7 @@ import { useLoad } from '../lib/hooks';
 import { useLang } from '../lib/i18n';
 import { navigate, setQuery, useLocation } from '../lib/router';
 import { ErrorBox, Loading } from '../components/Shell';
+import CancelPlan from '../components/CancelPlan';
 import type { Booking, Bundle, Overview, Step } from '../types';
 
 type Win = 'MORNING' | 'AFTERNOON';
@@ -15,6 +16,7 @@ export default function ParentBookPage() {
   const overview = useLoad(() => api.get<Overview>('/api/family/overview'), []);
   const mine = useLoad(() => api.get<{ bookings: Booking[] }>('/api/family/pass').then((p) => p), []);
   const [notice, setNotice] = useState('');
+  const [okNote, setOkNote] = useState('');
   const bundles = useLoad(
     () => api.get<{ bundles: Bundle[] }>(`/api/bookings/bundles?window=${win}`),
     [win], ['matrix:changed'], 8000,
@@ -24,6 +26,13 @@ export default function ParentBookPage() {
   const [error, setError] = useState('');
 
   useEffect(() => { setPicked(null); }, [win]);
+  // The moment anyone gives times back, look again so those plans appear without waiting.
+  useEffect(() => {
+    const again = () => { void bundles.reload(); };
+    window.addEventListener('av-plan-event', again);
+    return () => window.removeEventListener('av-plan-event', again);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [win]);
   const list = bundles.data?.bundles ?? [];
   const chosen = useMemo(() => list.find((b) => b.bundleId === picked) ?? null, [list, picked]);
   // If the chosen plan vanished because someone else took a slot, say so and clear it.
@@ -50,12 +59,19 @@ export default function ParentBookPage() {
     <div className="stack stack--lg">
       <h1>{t('bookTitle')}</h1>
 
+      {okNote && <p className="notice notice--ok" role="status">{okNote}</p>}
+
       {fam.locked && <p className="notice">{t('locked')} <a href="/pass" onClick={(e) => { e.preventDefault(); navigate('/pass'); }}>{t('seePass')}</a></p>}
       {!fam.locked && fam.hasBooking && (
         <div className="notice notice--live">
           <p><strong>{t('hasPlan', { t: first?.slotTime ?? '' })}</strong> {t('changePlan')}</p>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigate('/pass')}>{t('seePass')}</button>
+          <div className="btnrow">
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => navigate('/pass')}>{t('seePass')}</button>
+          </div>
         </div>
+      )}
+      {!fam.locked && fam.hasBooking && (
+        <CancelPlan meetings={fam.totalDesks} onDone={() => { setOkNote(t('cancelledOk')); void overview.reload(); void mine.reload(); void bundles.reload(); }} />
       )}
 
       <section className="stack" aria-labelledby="kids">
@@ -99,12 +115,13 @@ export default function ParentBookPage() {
               {list.map((b) => {
                 const on = b.bundleId === picked;
                 return (
-                  <li key={b.bundleId} className={`plan${on ? ' plan--on' : ''}`}>
+                  <li key={b.bundleId} className={`plan${on ? ' plan--on' : ''}${b.justOpened ? ' plan--fresh' : ''}`}>
                     <button type="button" className="plan__head" aria-pressed={on} onClick={() => { setPicked(on ? null : b.bundleId); setNotice(''); }}>
                       <span className="figure figure--md">{b.startTime}</span>
                       <span className="plan__meta">{t('noWait', { n: b.totalDesks })}<br /><span className="muted">{t('ends', { t: b.endTime })}</span></span>
                       <span className="plan__pick">{on ? t('selected') : t('choose')}</span>
                     </button>
+                    {b.justOpened && <p className="plan__fresh"><span className="badge badge--next">{t('justOpened')}</span> {t('justOpenedNote')}</p>}
                     {on && <Route steps={b.steps} />}
                   </li>
                 );

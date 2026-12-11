@@ -7,7 +7,7 @@ file_put_contents("$tmp/config.php", "<?php return " . var_export([
     'eventDate' => '2026-11-12', 'durationSec' => 300, 'changeoverSec' => 60], true) . ";");
 putenv("PTM_CONFIG=$tmp/config.php");
 $h = __DIR__ . '/../hostinger/core/';
-foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import'] as $f) require_once "$h$f.php";
+foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import', 'events'] as $f) require_once "$h$f.php";
 
 $pass = 0; $fail = 0;
 function check(bool $ok, string $what): void { global $pass, $fail; if ($ok) { $pass++; } else { $fail++; echo "FAIL: $what\n"; } }
@@ -93,6 +93,45 @@ $tok = signToken(['role' => 'parent', 'familyId' => 'FAM-1']);
 check(verifyToken($tok)['familyId'] === 'FAM-1' && verifyToken($tok . 'x') === null && verifyToken(signToken(['role' => 'x'], -5)) === null, 'token sign, tamper, expiry');
 check(str_contains(attendanceCsv(), 'Slot time') && csvSafe('=1+1') === "'=1+1", 'csv export and formula guard');
 check(adminSummary()['totals']['attended'] === 7, 'admin totals');
+
+// cancel a plan: times come back, others can book them, a public notice is posted, started plans cannot be cancelled
+$hdr = "admission_no,student_name,grade,class_code,parent_name,mobile_number\n";
+$st = fn($b) => array_map(fn($s) => array_intersect_key($s, array_flip(['studentId', 'teacherId', 'slotIndex', 'sequenceOrder'])), $b['steps']);
+importStudents($hdr . "C1,Chitra,LKG,001,Lata,9111111103\nC2,Chandu,UKG,021,Lata,9111111103\nD9,Dev,LKG,001,Devi,9111111104\nH1,Hari,LKG,001,Hema,9111111105\nW1,Watcher,3rd,301,Wati,9111111106\n");
+$f = 'FAM-9111111103';
+$free = findBundles($f, 'MORNING');
+lockBundle($f, $st($free[0]));
+$n = scalar("SELECT COUNT(*) FROM bookings WHERE family_id = ?", [$f]);
+check($n === 2, "plan booked ($n meetings)");
+$first = eventsSince(null, $f);
+check($first['events'] === [], 'first poll returns only the latest id');
+$mark = $first['latest'];
+check(cancelPlan($f)['cancelled'] === 2, 'cancel releases both meetings');
+check(scalar("SELECT COUNT(*) FROM bookings WHERE family_id = ?", [$f]) === 0, 'cancelled plan is gone');
+check(throws(fn() => cancelPlan($f), 'NO_PLAN'), 'cancel twice is refused');
+$ev = eventsSince($mark, 'FAM-9111111106');
+check(count($ev['events']) === 1 && $ev['events'][0]['kind'] === 'cancel' && count($ev['events'][0]['freed']) === 2 && $ev['events'][0]['mine'] === false, 'everyone else sees one notice with two times');
+check(eventsSince($mark, $f)['events'][0]['mine'] === true, 'the canceller sees it as theirs');
+$raw = json_encode($ev);
+check(!str_contains($raw, 'Lata') && !str_contains($raw, 'Chitra') && !str_contains($raw, $f) && !str_contains($raw, 'family'), 'notice carries no family or child');
+// a freed time is offered first and bookable by another family right away
+$g = 'FAM-9111111104';
+$gb = findBundles($g, 'MORNING');
+check($gb[0]['justOpened'] === true && $gb[0]['openedCount'] >= 1, 'a just-opened time leads the list');
+check(count($gb) <= 4, 'still at most four plans');
+lockBundle($g, $st($gb[0]));
+check(scalar("SELECT COUNT(*) FROM bookings WHERE family_id = ?", [$g]) === 1, 'another parent took the freed time');
+// a started meeting locks the plan against cancelling
+check(throws(fn() => cancelPlan('FAM-9440579922'), 'BOOKING_LOCKED'), 'a family with attended meetings cannot cancel');
+// changing a plan also announces the times it gave back
+$h = 'FAM-9111111105';
+$hb = findBundles($h, 'MORNING');
+lockBundle($h, $st($hb[0]));
+$m2 = eventsSince(null, $h)['latest'];
+$other = array_values(array_filter(findBundles($h, 'MORNING'), fn($b) => $b['bundleId'] !== $hb[0]['bundleId']));
+check(count($other) > 0, 'there is another plan to switch to');
+lockBundle($h, $st($other[0]));
+check(count(eventsSince($m2, 'x')['events']) === 1, 'changing a plan posts the times it gave back');
 
 array_map('unlink', glob("$tmp/*")); @rmdir($tmp);
 echo "PHP checks: $pass passed, $fail failed\n";

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { AppError } from '../errors.js';
 import { familyNeeds } from './bundleEngine.js';
 import { isBuffer, windowOfSlot } from '../domain/slots.js';
+import { recordFreed } from './eventService.js';
 
 export function bookingViews(db, where, ...params) {
   return db
@@ -69,6 +70,8 @@ export function lockBundle(db, familyId, steps) {
     }
     throw e;
   }
+  const kept = new Set(sorted.map((s) => `${s.teacherId}|${s.slotIndex}`));
+  recordFreed(db, 'change', familyId, released.map((r) => ({ teacherId: r.teacher_id, slotIndex: r.slot_index })).filter((r) => !kept.has(`${r.teacherId}|${r.slotIndex}`)));
   return {
     bookings: bookingViews(db, 'WHERE b.family_id = ? ORDER BY b.sequence_order', familyId),
     changed: [...released, ...sorted].map((s) => ({ teacherId: s.teacher_id ?? s.teacherId, slotIndex: s.slot_index ?? s.slotIndex })),

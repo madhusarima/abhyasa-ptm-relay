@@ -10,6 +10,7 @@ import { WINDOWS, SLOT_MINUTES } from './domain/slots.js';
 import { normalizeMobile } from './domain/normalize.js';
 import { findBundles } from './services/bundleEngine.js';
 import { lockBundle, bookingViews } from './services/bookingService.js';
+import { cancelPlan, eventsSince } from './services/eventService.js';
 import * as relay from './services/relayService.js';
 import { importStudents } from './services/importService.js';
 import { familyOverview, familyPass, teacherQueue, adminSummary, attendanceCsv } from './services/views.js';
@@ -111,6 +112,23 @@ export function createApp(db, cfg) {
     res.status(201).json({ bookings, serverNowMs: Date.now() });
   }));
 
+  app.post('/api/bookings/cancel', parent, wrap((req, res) => {
+    const { cancelled, changed } = cancelPlan(db, req.auth.familyId);
+    touchSlots(changed);
+    res.json({ cancelled, serverNowMs: Date.now() });
+  }));
+
+  // ---- notice board: every signed-in screen asks this every few seconds ----
+  const anyRole = (req, res, next) => {
+    const t = verifyToken((req.get('x-auth-token') || (req.get('authorization') || '').replace(/^Bearer /, '')) || '', cfg.sessionSecret);
+    if (!t) return res.status(401).json({ code: 'UNAUTHENTICATED', message: 'Please sign in again.' });
+    req.auth = t; next();
+  };
+  app.get('/api/events', anyRole, wrap((req, res) => {
+    const since = /^\d+$/.test(String(req.query.since ?? '')) ? Number(req.query.since) : null;
+    res.json({ ...eventsSince(db, since, req.auth.role === 'parent' ? req.auth.familyId : null), serverNowMs: Date.now() });
+  }));
+
   // ---- teacher ----
   app.get('/api/teacher/queue', teacher, wrap((req, res) => res.json(teacherQueue(db, req.auth.teacherId, cfg))));
   app.post('/api/teacher/pause', teacher, wrap((req, res) => {
@@ -141,6 +159,7 @@ export function createApp(db, cfg) {
     if (req.body?.confirm !== 'RESET') throw new AppError(400, 'CONFIRM_NEEDED', 'Type RESET to confirm.');
     db.transaction(() => {
       db.prepare('DELETE FROM bookings').run();
+      db.prepare('DELETE FROM events').run();
       if (req.body?.scope === 'all') { db.prepare('DELETE FROM students').run(); db.prepare('DELETE FROM families').run(); }
     })();
     io.to('admin:global').to('parents').emit('matrix:changed', { slots: [], serverNowMs: Date.now() });

@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { api } from '../lib/api';
 import { useCountdown, useLoad } from '../lib/hooks';
 import { useLang } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { ErrorBox, Loading } from '../components/Shell';
 import ExitGatePass from '../components/ExitGatePass';
+import CancelPlan from '../components/CancelPlan';
 import type { Booking, Pass } from '../types';
 
 const EVENTS = ['relay:updated', 'queue:shifted', 'teacher:paused'];
@@ -11,6 +13,7 @@ const EVENTS = ['relay:updated', 'queue:shifted', 'teacher:paused'];
 export default function ParentPassPage() {
   const { t } = useLang();
   const { data, error, loading, reload } = useLoad(() => api.get<Pass>('/api/family/pass'), [], EVENTS, 5000);
+  const [cancelled, setCancelled] = useState(false);
   const liveCount = useCountdown(data?.live?.startedAtMs, data?.durationSec ?? 300);
 
   if (loading && !data) return <Loading />;
@@ -19,7 +22,8 @@ export default function ParentPassPage() {
     return (
       <div className="stack">
         <h1>{t('passTitle')}</h1>
-        <p className="notice">{t('noPlan')}</p>
+        {cancelled && <p className="notice notice--ok" role="status">{t('cancelledOk')}</p>}
+        {!cancelled && <p className="notice">{t('noPlan')}</p>}
         <button type="button" className="btn btn--primary" onClick={() => navigate('/book')}>{t('choosePlan')}</button>
       </div>
     );
@@ -67,6 +71,10 @@ export default function ParentPassPage() {
           {data.bookings.map((b) => <StepRow key={b.id} b={b} nextId={next?.id} />)}
         </ol>
       </section>
+
+      {!live && !data.attendedCount && !data.skippedCount && (
+        <CancelPlan meetings={data.totalDesks} onDone={() => { setCancelled(true); void reload(); }} />
+      )}
     </div>
   );
 }
