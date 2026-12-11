@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 const en = {
-  ptm: 'Parent-Teacher Meeting', sessions: 'Morning 9 to 12 and afternoon 1 to 3',
+  ptm: 'Kalasi Maatladukundaam', sessions: 'Morning 9 to 12 and afternoon 1 to 3',
   parent: 'Parent', teacher: 'Teacher', admin: 'Office',
   pinTitle: 'Enter your PIN', pinHelp: 'Class number plus the last 3 digits of your mobile number',
   classNumber: 'Class number', mobileLast3: 'Mobile, last 3 digits', open: 'Open my plan', checking: 'Checking',
