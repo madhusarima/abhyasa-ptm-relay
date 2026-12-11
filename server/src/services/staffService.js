@@ -66,3 +66,16 @@ export function leaveNotes(db, kids) {
   }
   return out;
 }
+
+// Takes one whole class out for now (its students, their bookings, and families left with no children).
+export function removeGrade(db, grade) {
+  if (!GRADES.includes(grade)) throw new AppError(400, 'BAD_GRADE', 'Choose a class from the list.');
+  return db.transaction(() => {
+    const kids = db.prepare('SELECT COUNT(*) AS n FROM students WHERE grade = ?').get(grade).n;
+    const bk = db.prepare('DELETE FROM bookings WHERE student_id IN (SELECT id FROM students WHERE grade = ?)').run(grade).changes;
+    db.prepare('DELETE FROM students WHERE grade = ?').run(grade);
+    db.prepare('DELETE FROM families WHERE id NOT IN (SELECT family_id FROM students)').run();
+    db.prepare('DELETE FROM arrivals WHERE family_id NOT IN (SELECT id FROM families)').run();
+    return { grade, students: kids, bookings: bk };
+  })();
+}

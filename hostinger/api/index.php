@@ -160,6 +160,10 @@ try {
         requireRole('admin');
         send(addTeacher(body()), 201);
     }
+    if ($method === 'POST' && $path === '/admin/remove-grade') {
+        requireRole('admin');
+        send(removeGrade((string) (body()['grade'] ?? '')));
+    }
     if ($method === 'POST' && $path === '/admin/gate-setting') {
         requireRole('admin');
         setGateRequired(!empty(body()['required']));

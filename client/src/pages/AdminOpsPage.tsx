@@ -18,6 +18,8 @@ export default function AdminOpsPage() {
   const [pick, setPick] = useState('');
   const [dateMsg, setDateMsg] = useState('');
   const [teacherMsg, setTeacherMsg] = useState('');
+  const [rmGrade, setRmGrade] = useState('');
+  const [rmMsg, setRmMsg] = useState('');
   const [tName, setTName] = useState('');
   const [tSubject, setTSubject] = useState('');
   const [tGrades, setTGrades] = useState<string[]>([]);
@@ -66,6 +68,16 @@ export default function AdminOpsPage() {
       setTName(''); setTSubject(''); setTGrades([]); setTCover('');
       await reload();
     } catch (err) { setMsg((err as ApiError).message); }
+  }
+  async function removeClass() {
+    if (!rmGrade) return;
+    if (!window.confirm(`Remove ALL ${rmGrade} students and their bookings from the app? You can add them back later by uploading the student list again.`)) return;
+    setMsg(''); setRmMsg('');
+    try {
+      const r = await api.post<{ students: number; bookings: number }>('/api/admin/remove-grade', { grade: rmGrade });
+      setRmMsg(`${rmGrade} removed: ${r.students} students and ${r.bookings} booked times.`); setRmGrade('');
+      await reload();
+    } catch (e) { setMsg((e as ApiError).message); }
   }
   async function setGate(required: boolean) {
     setMsg('');
@@ -151,6 +163,20 @@ export default function AdminOpsPage() {
       <section className="stack" aria-labelledby="exp">
         <h2 id="exp">3. Download attendance</h2>
         <div className="btnrow"><button type="button" className="btn btn--primary" onClick={exportCsv}>Download attendance CSV</button></div>
+      </section>
+
+      <section className="stack" aria-labelledby="rmc">
+        <h2 id="rmc">Remove a class for now</h2>
+        <p>Takes all students of one class out of the app, with their booked times. Use it for a class that will not take part. Upload the student list again to bring a class back.</p>
+        <div className="field">
+          <label className="field__label" htmlFor="rmg">Class to remove</label>
+          <select id="rmg" className="input" value={rmGrade} onChange={(e) => { setRmGrade(e.target.value); setRmMsg(''); }}>
+            <option value="">Choose a class</option>
+            {GRADE_LIST.map((g) => <option key={g} value={g}>{g}</option>)}
+          </select>
+        </div>
+        <div className="btnrow"><button type="button" className="btn btn--ghost btn--sm" disabled={!rmGrade} onClick={() => void removeClass()}>Remove this class</button></div>
+        {rmMsg && <p className="notice notice--ok" role="status">{rmMsg}</p>}
       </section>
 
       <section className="stack" aria-labelledby="rst">

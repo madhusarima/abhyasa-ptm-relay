@@ -39,3 +39,17 @@ describe('teachers on leave and new teachers', () => {
     expect(() => addTeacher(db, { name: 'A', subject: 'x', grades: ['13th'] })).toThrow();
   });
 });
+
+import { removeGrade } from '../src/services/staffService.js';
+describe('remove a class for now', () => {
+  it('removes its students, bookings and empty families', () => {
+    const db = freshDb(['U1,Uma,UKG,021,Usha,9111111107', 'S1,Sai,3rd,301,Usha,9111111107', 'K1,Kiran,3rd,302,Kala,9111111108']);
+    const r = removeGrade(db, 'UKG');
+    expect(r.students).toBe(1);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM students').get().n).toBe(2);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM families').get().n).toBe(2);
+    removeGrade(db, '3rd');
+    expect(db.prepare('SELECT COUNT(*) AS n FROM families').get().n).toBe(0);
+    expect(() => removeGrade(db, '12th')).toThrow();
+  });
+});

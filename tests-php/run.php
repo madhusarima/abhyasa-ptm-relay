@@ -197,6 +197,13 @@ check(row('SELECT desk_label, desk_pin FROM teachers WHERE id = ?', ['T17'])['de
 $cv = addTeacher(['name' => 'Substitute', 'coverFor' => 'T12']);
 check(in_array('T12', onLeaveIds(), true) && !in_array('T12', array_column(requiredDesks('2nd'), 'teacherId'), true) && in_array($cv['id'], array_column(requiredDesks('2nd'), 'teacherId'), true), 'a substitute takes over and the absent teacher goes on leave');
 check(throws(fn() => addTeacher(['name' => '', 'subject' => 'x', 'grades' => ['3rd']]), 'BAD_NAME') && throws(fn() => addTeacher(['name' => 'A', 'subject' => 'x', 'grades' => ['13th']]), 'BAD_GRADE') && throws(fn() => addTeacher(['name' => 'A', 'subject' => '', 'grades' => ['3rd']]), 'BAD_SUBJECT'), 'bad teacher details refused');
+// removing a class for now
+$ukgBefore = scalar("SELECT COUNT(*) FROM students WHERE grade = 'UKG'");
+check($ukgBefore > 0, 'there are UKG students to remove');
+$rm = removeGrade('UKG');
+check($rm['students'] === $ukgBefore && scalar("SELECT COUNT(*) FROM students WHERE grade = 'UKG'") === 0, 'a class can be removed');
+check(scalar('SELECT COUNT(*) FROM families WHERE id NOT IN (SELECT family_id FROM students)') === 0 && scalar('SELECT COUNT(*) FROM bookings WHERE student_id NOT IN (SELECT id FROM students)') === 0, 'no empty families or orphan bookings are left');
+check(throws(fn() => removeGrade('12th'), 'BAD_GRADE'), 'bad class refused');
 array_map('unlink', glob("$tmp/*")); @rmdir($tmp);
 echo "PHP checks: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
