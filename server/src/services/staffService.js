@@ -79,3 +79,23 @@ export function removeGrade(db, grade) {
     return { grade, students: kids, bookings: bk };
   })();
 }
+
+// Changes only the name (and, for a one-subject desk, the subject) shown for a desk. Slots, times and status are never touched.
+export function renameDesk(db, tid, nameIn, subjectIn) {
+  if (!db.prepare('SELECT id FROM teachers WHERE id = ?').get(tid)) throw new AppError(404, 'NO_TEACHER', 'No such teacher.');
+  const name = String(nameIn ?? '').trim(), subject = String(subjectIn ?? '').trim();
+  if (!name || name.length > 60) throw new AppError(400, 'BAD_NAME', 'Type the name (up to 60 letters).');
+  if (subject.length > 60) throw new AppError(400, 'BAD_SUBJECT', 'The subject can be up to 60 letters.');
+  const subs = db.prepare('SELECT DISTINCT subject_name AS s FROM teacher_assignments WHERE teacher_id = ?').all(tid);
+  if (subject && subs.length > 1) throw new AppError(409, 'MANY_SUBJECTS', 'This desk has more than one subject, so only the name can be changed.');
+  return db.transaction(() => {
+    db.prepare('UPDATE teachers SET name = ? WHERE id = ?').run(name, tid);
+    let n = 0;
+    if (subject) {
+      db.prepare('UPDATE teacher_assignments SET subject_name = ? WHERE teacher_id = ?').run(subject, tid);
+      db.prepare('UPDATE bookings SET subjects_label = ? WHERE teacher_id = ?').run(subject, tid);
+      n = db.prepare('SELECT COUNT(*) AS c FROM bookings WHERE teacher_id = ?').get(tid).c;
+    }
+    return { teacherId: tid, name, subject: subject || null, bookingsRelabelled: n };
+  })();
+}

@@ -29,6 +29,27 @@ function setLeave(string $tid, bool $on): array {
     });
 }
 
+// Changes only the NAME (and, for a one-subject desk, the SUBJECT) shown for a desk. Slots, times and booking status are never touched.
+function renameDesk(string $tid, string $name, string $subject): array {
+    $t = row('SELECT id FROM teachers WHERE id = ?', [$tid]);
+    if (!$t) throw new AppError(404, 'NO_TEACHER', 'No such teacher.');
+    $name = trim($name); $subject = trim($subject);
+    if ($name === '' || mb_strlen($name) > 60) throw new AppError(400, 'BAD_NAME', 'Type the name (up to 60 letters).');
+    if (mb_strlen($subject) > 60) throw new AppError(400, 'BAD_SUBJECT', 'The subject can be up to 60 letters.');
+    $subs = array_column(rows('SELECT DISTINCT subject_name AS s FROM teacher_assignments WHERE teacher_id = ?', [$tid]), 's');
+    if ($subject !== '' && count($subs) > 1) throw new AppError(409, 'MANY_SUBJECTS', 'This desk has more than one subject, so only the name can be changed.');
+    return tx(function () use ($tid, $name, $subject) {
+        q('UPDATE teachers SET name = ? WHERE id = ?', [$name, $tid]);
+        $n = 0;
+        if ($subject !== '') {
+            q('UPDATE teacher_assignments SET subject_name = ? WHERE teacher_id = ?', [$subject, $tid]);
+            q('UPDATE bookings SET subjects_label = ? WHERE teacher_id = ?', [$subject, $tid]);
+            $n = scalar('SELECT COUNT(*) FROM bookings WHERE teacher_id = ?', [$tid]);
+        }
+        return ['teacherId' => $tid, 'name' => $name, 'subject' => $subject ?: null, 'bookingsRelabelled' => $n];
+    });
+}
+
 function addTeacher(array $b): array {
     $name = trim((string) ($b['name'] ?? ''));
     $subject = trim((string) ($b['subject'] ?? ''));

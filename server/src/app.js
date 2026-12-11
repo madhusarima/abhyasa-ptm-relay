@@ -13,7 +13,7 @@ import { lockBundle, bookingViews } from './services/bookingService.js';
 import { cancelPlan, eventsSince } from './services/eventService.js';
 import { getEventDate, setEventDate } from './services/settingsService.js';
 import { gateCheckin, gateUndo, gateList, gateRequired, setGateRequired, welcomePin } from './services/gateService.js';
-import { setLeave, addTeacher, removeGrade } from './services/staffService.js';
+import { setLeave, addTeacher, removeGrade, renameDesk } from './services/staffService.js';
 import { onLeaveIds } from './domain/roster.js';
 import * as relay from './services/relayService.js';
 import { importStudents } from './services/importService.js';
@@ -176,6 +176,7 @@ export function createApp(db, cfg) {
   }));
   app.post('/api/admin/event-date', admin, wrap((req, res) => res.json({ eventDate: setEventDate(db, req.body?.eventDate) })));
   app.post('/api/admin/teacher-leave', admin, wrap((req, res) => res.json(setLeave(db, String(req.body?.teacherId ?? ''), !!req.body?.onLeave))));
+  app.post('/api/admin/teacher-rename', admin, wrap((req, res) => res.json(renameDesk(db, String(req.body?.teacherId ?? ''), req.body?.name, req.body?.subject))));
   app.post('/api/admin/teachers', admin, wrap((req, res) => res.status(201).json(addTeacher(db, req.body))));
   app.post('/api/admin/remove-grade', admin, wrap((req, res) => res.json(removeGrade(db, String(req.body?.grade ?? '')))));
   app.post('/api/admin/gate-setting', admin, wrap((req, res) => { setGateRequired(db, !!req.body?.required); res.json({ required: gateRequired(db) }); }));

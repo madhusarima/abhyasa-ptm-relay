@@ -59,6 +59,18 @@ export default function AdminOpsPage() {
       await reload();
     } catch (e) { setMsg((e as ApiError).message); }
   }
+  async function renameDesk(id: string, name: string) {
+    const nn = window.prompt('New name for this desk (for example Extra-curricular):', name);
+    if (nn === null || !nn.trim()) return;
+    const sub = window.prompt('New subject for this desk (leave empty to keep the subject as it is):', '');
+    if (sub === null) return;
+    setMsg(''); setTeacherMsg('');
+    try {
+      const r = await api.post<{ bookingsRelabelled: number }>('/api/admin/teacher-rename', { teacherId: id, name: nn.trim(), subject: (sub || '').trim() });
+      setTeacherMsg(`Saved. This desk now shows "${nn.trim()}"${sub && sub.trim() ? ` for "${sub.trim()}"` : ''}. No booked time was changed${r.bookingsRelabelled ? ` (${r.bookingsRelabelled} bookings show the new subject)` : ''}.`);
+      await reload();
+    } catch (e) { setMsg((e as ApiError).message); }
+  }
   async function addTeacher(e: FormEvent) {
     e.preventDefault();
     setMsg(''); setTeacherMsg('');
@@ -199,7 +211,7 @@ export default function AdminOpsPage() {
             </tr>
             {teachers.map((t) => (
               <tr key={t.id}><td>{t.deskLabel}</td><td>{t.name}</td><td className="num">{showPins ? t.deskPin : '••••'}</td><td>{t.onLeave ? 'On leave' : t.isPaused ? 'Paused' : 'Open'}</td>
-                <td><button type="button" className="btn btn--ghost btn--sm" onClick={() => void leave(t.id, t.name, !t.onLeave)}>{t.onLeave ? 'Back at school' : 'Mark on leave'}</button></td></tr>
+                <td><button type="button" className="btn btn--ghost btn--sm" onClick={() => void leave(t.id, t.name, !t.onLeave)}>{t.onLeave ? 'Back at school' : 'Mark on leave'}</button> <button type="button" className="btn btn--ghost btn--sm" onClick={() => void renameDesk(t.id, t.name)}>Rename</button></td></tr>
             ))}
           </tbody>
         </table></div>

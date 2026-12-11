@@ -214,6 +214,17 @@ importStudents($hdr . "1001,Lakanam Madhuhasini,10th,041,Parent of L,9493156156\
 check(familiesForPin('001156') === ['FAM-9493156156'] && familiesForPin('013156') === ['FAM-9493156156'] && familiesForPin('002130') === ['FAM-8712113130'], '10th PINs like 001156 work from code + mobile');
 check(familiesForPin('041156') === ['FAM-9493156156'], 'the older saved PIN still works');
 check(familiesForPin('601922') === ['FAM-9440579922'], 'other classes keep their PIN');
+// renaming a desk changes only what is shown; bookings keep their times and status
+$bkBefore = rows('SELECT id, slot_index, status, sequence_order FROM bookings ORDER BY id');
+$tid = row("SELECT teacher_id AS t FROM bookings LIMIT 1")['t'];
+$rn = renameDesk($tid, 'Extra-curricular', '');
+check($rn['name'] === 'Extra-curricular' && row('SELECT name FROM teachers WHERE id = ?', [$tid])['name'] === 'Extra-curricular', 'a desk can be renamed');
+check(rows('SELECT id, slot_index, status, sequence_order FROM bookings ORDER BY id') === $bkBefore, 'renaming a desk changes no booking, time or status');
+$one = row("SELECT teacher_id AS t FROM teacher_assignments GROUP BY teacher_id HAVING COUNT(DISTINCT subject_name) = 1 LIMIT 1")['t'];
+$before2 = rows('SELECT id, slot_index, status FROM bookings ORDER BY id');
+renameDesk($one, 'Extra-curricular', 'Extra-curricular');
+check(rows('SELECT id, slot_index, status FROM bookings ORDER BY id') === $before2, 'a subject change keeps every slot and status');
+check(row('SELECT subject_name FROM teacher_assignments WHERE teacher_id = ? LIMIT 1', [$one])['subject_name'] === 'Extra-curricular', 'a one-subject desk can change subject');
 array_map('unlink', glob("$tmp/*")); @rmdir($tmp);
 echo "PHP checks: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
