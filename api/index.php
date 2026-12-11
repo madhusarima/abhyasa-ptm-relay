@@ -12,6 +12,7 @@ require_once __DIR__ . '/../core/events.php';
 require_once __DIR__ . '/../core/settings.php';
 require_once __DIR__ . '/../core/gate.php';
 require_once __DIR__ . '/../core/staff.php';
+require_once __DIR__ . '/../core/autoimport.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -36,6 +37,7 @@ try {
     $path = '/' . trim(preg_replace('#^.*?/api#', '', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? ''), '/');
     $c = cfg();
     $dur = (int) ($c['durationSec'] ?? 300);
+    autoImportPending();
     ensureSettings();   // create it here, never inside a transaction (MySQL commits on CREATE)
 
     if ($method === 'GET' && $path === '/health') { scalar('SELECT 1'); send(['ok' => true]); }
