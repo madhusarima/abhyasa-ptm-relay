@@ -18,7 +18,8 @@ function occupancy(string $fid): array {
 // A run with no idle slots: each desk in the next free slot, one slot to walk between wings, buffer slots skipped.
 function placeRun(array $groups, array $taken, int $start, int $end): ?array {
     $steps = [];
-    $dfs = function (int $gi, ?array $remaining, int $pos) use (&$dfs, &$steps, $groups, $taken, $end): bool {
+    $failed = []; // states already shown to lead nowhere (this is what keeps big families fast)
+    $dfs = function (int $gi, ?array $remaining, int $pos) use (&$dfs, &$steps, &$failed, $groups, $taken, $end): bool {
         if ($remaining === null) {
             if ($gi + 1 === count($groups)) return true;
             $p = $pos;
@@ -26,6 +27,10 @@ function placeRun(array $groups, array $taken, int $start, int $end): ?array {
             return $dfs($gi + 1, $groups[$gi + 1]['desks'], $p);
         }
         if ($pos > $end) return false;
+        $ids = array_column($remaining, 'teacherId');
+        sort($ids);
+        $key = $gi . '|' . implode(',', $ids) . '|' . $pos;
+        if (isset($failed[$key])) return false;
         foreach ($remaining as $i => $d) {
             if (isset($taken[$d['teacherId']][$pos])) continue;
             $steps[] = ['group' => $groups[$gi], 'desk' => $d, 'slotIndex' => $pos];
@@ -33,6 +38,7 @@ function placeRun(array $groups, array $taken, int $start, int $end): ?array {
             if ($dfs($gi, $rest, skipBuffer($pos + 1))) return true;
             array_pop($steps);
         }
+        $failed[$key] = true;
         return false;
     };
     return $dfs(0, $groups[0]['desks'], $start) ? $steps : null;

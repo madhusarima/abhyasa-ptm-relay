@@ -28,6 +28,7 @@ function occupancy(db, familyId) {
 // when moving to a sibling in another wing, and the hourly buffer slots skipped.
 function place(groups, taken, start, end) {
   const steps = [];
+  const failed = new Set(); // states already shown to lead nowhere (keeps big families fast)
   function dfs(gi, remaining, pos) {
     if (!remaining) {
       if (gi + 1 === groups.length) return true;
@@ -37,6 +38,8 @@ function place(groups, taken, start, end) {
       return dfs(gi + 1, next.desks, p);
     }
     if (pos > end) return false;
+    const key = `${gi}|${remaining.map((d) => d.teacherId).sort().join(',')}|${pos}`;
+    if (failed.has(key)) return false;
     for (let i = 0; i < remaining.length; i++) {
       const d = remaining[i];
       if (taken.get(d.teacherId)?.has(pos)) continue;
@@ -45,6 +48,7 @@ function place(groups, taken, start, end) {
       if (dfs(gi, rest, skipBuffer(pos + 1))) return true;
       steps.pop();
     }
+    failed.add(key);
     return false;
   }
   return dfs(0, groups[0].desks, start) ? steps : null;
