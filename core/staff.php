@@ -76,3 +76,18 @@ function leaveNotesForGrades(array $kids): array {
     }
     return $out;
 }
+
+// Takes one whole class out for now (its students, their bookings, and families left with no children).
+function removeGrade(string $grade): array {
+    if (!in_array($grade, GRADES, true)) throw new AppError(400, 'BAD_GRADE', 'Choose a class from the list.');
+    ensureGate(); ensureEvents();
+    return tx(function () use ($grade) {
+        $kids = scalar('SELECT COUNT(*) FROM students WHERE grade = ?', [$grade]);
+        $bk = scalar('SELECT COUNT(*) FROM bookings WHERE student_id IN (SELECT id FROM students WHERE grade = ?)', [$grade]);
+        q('DELETE FROM bookings WHERE student_id IN (SELECT id FROM students WHERE grade = ?)', [$grade]);
+        q('DELETE FROM students WHERE grade = ?', [$grade]);
+        q('DELETE FROM families WHERE id NOT IN (SELECT family_id FROM students)');
+        q('DELETE FROM arrivals WHERE family_id NOT IN (SELECT id FROM families)');
+        return ['grade' => $grade, 'students' => $kids, 'bookings' => $bk];
+    });
+}
