@@ -139,6 +139,7 @@ export default function AdminOpsPage() {
         <table className="table">
           <thead><tr><th scope="col">Desk</th><th scope="col">Teacher</th><th scope="col">PIN</th><th scope="col">Status</th></tr></thead>
           <tbody>
+            <tr><td>Welcome desk</td><td>Senior teacher at the gate</td><td className="num">{showPins ? data.gate.pin : '••••'}</td><td>{data.gate.required ? 'Gate check on' : 'Gate check off'}</td></tr>
             {teachers.map((t) => (
               <tr key={t.id}><td>{t.deskLabel}</td><td>{t.name}</td><td className="num">{showPins ? t.deskPin : '••••'}</td><td>{t.isPaused ? 'Paused' : 'Open'}</td></tr>
             ))}
