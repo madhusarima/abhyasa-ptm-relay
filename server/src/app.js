@@ -7,7 +7,7 @@ import { Server as IoServer } from 'socket.io';
 import { AppError } from './errors.js';
 import { signToken, verifyToken, requireRole, limiter, safeEqual } from './auth.js';
 import { WINDOWS, SLOT_MINUTES } from './domain/slots.js';
-import { normalizeMobile } from './domain/normalize.js';
+import { normalizeMobile, tenthPinFor } from './domain/normalize.js';
 import { findBundles } from './services/bundleEngine.js';
 import { lockBundle, bookingViews } from './services/bookingService.js';
 import { cancelPlan, eventsSince } from './services/eventService.js';
@@ -82,7 +82,10 @@ export function createApp(db, cfg) {
   app.post('/api/auth/parent-login', pinLimit, wrap((req, res) => {
     const pin = String(req.body?.pin ?? '').trim();
     if (!/^\d{6}$/.test(pin)) throw new AppError(401, 'INVALID_PIN', 'The PIN is 6 digits.');
-    let fams = [...new Set(db.prepare('SELECT family_id FROM students WHERE login_pin = ?').all(pin).map((r) => r.family_id))];
+    let fams = [...new Set([
+      ...db.prepare('SELECT family_id FROM students WHERE login_pin = ?').all(pin).map((r) => r.family_id),
+      ...db.prepare("SELECT id, family_id, mobile_number FROM students WHERE grade = '10th'").all().filter((s) => tenthPinFor(s) === pin).map((s) => s.family_id),
+    ])];
     if (fams.length > 1) {
       const mobile = normalizeMobile(req.body?.mobileNumber);
       if (!mobile) throw new AppError(409, 'PIN_COLLISION_REQUIRE_MOBILE', 'Please also enter your 10-digit mobile number.');

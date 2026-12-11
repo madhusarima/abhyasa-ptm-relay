@@ -209,6 +209,11 @@ $pn = row("SELECT parent_name FROM families WHERE id = 'FAM-9440579922'")['paren
 importStudents($hdr . "ZZ1,Zed,10th,001,Someone Else,9440579922\n");
 check(row("SELECT parent_name FROM families WHERE id = 'FAM-9440579922'")['parent_name'] === $pn, 'an upload keeps the existing parent name');
 check(row("SELECT login_pin FROM students WHERE id = 'D1'")['login_pin'] === '601922', 'an upload leaves other students and PINs alone');
+// 10th class PINs are worked out from the student code and the mobile, even if the saved PIN is older
+importStudents($hdr . "1001,Lakanam Madhuhasini,10th,041,Parent of L,9493156156\n1013,Lakanam Sruthi,10th,041,Parent of L,9493156156\n1002,Shaik Asmafreen,10th,042,Parent of S,8712113130\n");
+check(familiesForPin('001156') === ['FAM-9493156156'] && familiesForPin('013156') === ['FAM-9493156156'] && familiesForPin('002130') === ['FAM-8712113130'], '10th PINs like 001156 work from code + mobile');
+check(familiesForPin('041156') === ['FAM-9493156156'], 'the older saved PIN still works');
+check(familiesForPin('601922') === ['FAM-9440579922'], 'other classes keep their PIN');
 array_map('unlink', glob("$tmp/*")); @rmdir($tmp);
 echo "PHP checks: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

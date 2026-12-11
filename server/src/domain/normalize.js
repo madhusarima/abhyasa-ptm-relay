@@ -4,6 +4,10 @@ import { GRADES } from './roster.js';
 export const normalizeMobile = (raw) => String(raw ?? '').replace(/\D/g, '').slice(-10);
 export const isValidMobile = (m) => /^\d{10}$/.test(m);
 
+// 10th class: the PIN is the last 3 digits of the student code (1001 -> 001) plus the last 3 digits of the mobile.
+// Worked out at sign-in too, so these PINs work even if the saved list still has older ones.
+export const tenthPinFor = (s) => String(s.id).replace(/\D/g, '').padStart(3, '0').slice(-3) + String(s.mobile_number).slice(-3);
+
 export const padClassCode = (raw) => String(raw ?? '').replace(/\D/g, '').padStart(3, '0').slice(-3);
 export const makePin = (classCode, mobile) => `${classCode}${mobile.slice(-3)}`;
 
