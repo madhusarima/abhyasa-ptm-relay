@@ -5,15 +5,15 @@
   --text-display-s: 1.625rem; --text-display: 1.95rem; --text-section: 1.375rem; --text-title: 1.125rem; --text-lead: 1.125rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --color-error: #9C3326; --color-success: #4A6424;
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --color-paper: oklch(95.5% 0.006 250); --color-paper-2: oklch(91% 0.009 250); --color-paper-3: oklch(99.5% 0.005 250);
-  --color-ink: oklch(16% 0.014 262); --color-ink-2: oklch(29% 0.014 262); --color-muted: oklch(47% 0.016 260);
-  --color-rule: oklch(80% 0.011 250); --color-ink-rule: oklch(34% 0.014 262);
-  --color-accent: oklch(51% 0.22 264); --color-accent-2: oklch(81% 0.16 82); --color-accent-ink: oklch(99.5% 0.003 250); --color-focus: oklch(51% 0.22 264);
+  --color-paper: #FBF3DF; --color-paper-2: #F1E7CC; --color-paper-3: #FFFBF0;
+  --color-ink: #2A1A14; --color-ink-2: #4A372D; --color-muted: #6B5648;
+  --color-rule: #D9CCB0; --color-ink-rule: #5A463B; --color-on-ink: #FFFFFF; --color-on-ink-2: #F0E6D6;
+  --color-accent: #4F6A28; --color-matcha: #658335; --color-accent-2: #A9C46E; --color-accent-ink: #FFFFFF; --color-focus: #4F6A28;
   --font-display: "Atkinson Hyperlegible", "Noto Sans Telugu", system-ui, sans-serif; --font-body: var(--font-display); --font-outlier: "Chivo Mono", ui-monospace, monospace; --font-figure: var(--font-outlier);
   --radius-card: 0; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px;
-  --shadow-card: 0 24px 40px -24px oklch(8% 0.01 260 / 0.6);
+  --shadow-card: 0 24px 40px -24px rgb(42 26 20 / 0.55);
   --tracking-display: -0.01em; --display-weight: 700;
 }

@@ -87,7 +87,7 @@ export default function ParentBookPage() {
         </ul>
         <div className="plate plate--wide">
           <span className="figure figure--lg">{fam.totalDesks}</span>
-          <span>{t('desks', { n: '' }).trim()}, {t('minutes', { n: fam.totalDesks * 6 })}</span>
+          <span>{t('desks', { n: fam.totalDesks }).replace(/^\d+\s*/, '')}, {t('minutes', { n: fam.totalDesks * 6 })}</span>
         </div>
       </section>
 
