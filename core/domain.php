@@ -56,6 +56,14 @@ function slotEndTime(int $i): string { return formatClock(slotStartMinutes($i) +
 // ---- normalising what the school's CSV contains ----
 function normalizeMobile($raw): string { return substr(preg_replace('/\D/', '', (string) $raw), -10); }
 function padClassCode($raw): string { return substr(str_pad(preg_replace('/\D/', '', (string) $raw), 3, '0', STR_PAD_LEFT), -3); }
+// 10th class: the PIN is the last 3 digits of the student code (1001 -> 001) plus the last 3 digits of the mobile.
+// It is worked out here too, so these PINs work even if the saved list still has older ones.
+function tenthPinFor(array $s): string { return substr(str_pad(preg_replace('/\D/', '', (string) $s['id']), 3, '0', STR_PAD_LEFT), -3) . substr((string) $s['mobile_number'], -3); }
+function familiesForPin(string $pin): array {
+    $f = array_column(rows('SELECT family_id FROM students WHERE login_pin = ?', [$pin]), 'family_id');
+    foreach (rows("SELECT id, family_id, mobile_number FROM students WHERE grade = '10th'") as $s) if (tenthPinFor($s) === $pin) $f[] = $s['family_id'];
+    return array_values(array_unique($f));
+}
 function makePin(string $classCode, string $mobile): string { return $classCode . substr($mobile, -3); }
 function ordinal(int $n): string { return $n . ($n === 1 ? 'st' : ($n === 2 ? 'nd' : ($n === 3 ? 'rd' : 'th'))); }
 function normalizeGrade($raw): ?string {

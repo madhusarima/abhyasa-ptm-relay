@@ -54,7 +54,7 @@ try {
         $pin = trim((string) ($b['pin'] ?? ''));
         try {
             if (!preg_match('/^\d{6}$/', $pin)) throw new AppError(401, 'INVALID_PIN', 'The PIN is 6 digits.');
-            $fams = array_values(array_unique(array_column(rows('SELECT family_id FROM students WHERE login_pin = ?', [$pin]), 'family_id')));
+            $fams = familiesForPin($pin);
             if (count($fams) > 1) {
                 $mobile = normalizeMobile($b['mobileNumber'] ?? '');
                 if ($mobile === '') throw new AppError(409, 'PIN_COLLISION_REQUIRE_MOBILE', 'Please also enter your 10-digit mobile number.');
