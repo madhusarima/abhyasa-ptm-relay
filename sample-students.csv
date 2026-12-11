@@ -1,0 +1,21 @@
+admission_no,student_name,grade,class_code,parent_name,mobile_number
+TEST-001,Test Child LKG,LKG,001,Test Parent 01,9000000101
+TEST-002,Test Child UKG,UKG,002,Test Parent 02,9000000102
+TEST-003,Test Child One,1st,101,Test Parent 03,9000000103
+TEST-004,Test Child Two,2nd,201,Test Parent 04,9000000104
+TEST-005,Test Child Three,3rd,301,Test Parent 05,9000000105
+TEST-006,Test Child Four,4th,401,Test Parent 06,9000000106
+TEST-007,Test Child Five,5th,501,Test Parent 07,9000000107
+TEST-008,Test Child Six,6th,601,Test Parent 08,9000000108
+TEST-009,Test Child Seven,7th,701,Test Parent 09,9000000109
+TEST-010,Test Child Eight,8th,801,Test Parent 10,9000000110
+TEST-011,Test Child Nine,9th,901,Test Parent 11,9000000111
+TEST-012,Test Child Ten,10th,110,Test Parent 12,9000000112
+TEST-013,Sibling Primary,3rd,301,Test Parent Siblings,9000000201
+TEST-014,Sibling High School,8th,801,Test Parent Siblings,+91 90000-00201
+TEST-015,Triplet A,6th,601,Test Parent Triplets,09000000301
+TEST-016,Triplet B,6th,601,Test Parent Triplets,9000000301
+TEST-017,Triplet C,UKG,002,Test Parent Triplets,9000000301
+TEST-018,Pre-primary and Primary,UKG,002,Test Parent Mixed,9000000401
+TEST-019,Primary Sibling,2nd,201,Test Parent Mixed,9000000401
+TEST-020,High School Sibling,10th,110,Test Parent Mixed,9000000401
