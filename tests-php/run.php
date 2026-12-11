@@ -204,6 +204,11 @@ $rm = removeGrade('UKG');
 check($rm['students'] === $ukgBefore && scalar("SELECT COUNT(*) FROM students WHERE grade = 'UKG'") === 0, 'a class can be removed');
 check(scalar('SELECT COUNT(*) FROM families WHERE id NOT IN (SELECT family_id FROM students)') === 0 && scalar('SELECT COUNT(*) FROM bookings WHERE student_id NOT IN (SELECT id FROM students)') === 0, 'no empty families or orphan bookings are left');
 check(throws(fn() => removeGrade('12th'), 'BAD_GRADE'), 'bad class refused');
+// re-uploading never changes an existing parent name or other students
+$pn = row("SELECT parent_name FROM families WHERE id = 'FAM-9440579922'")['parent_name'];
+importStudents($hdr . "ZZ1,Zed,10th,001,Someone Else,9440579922\n");
+check(row("SELECT parent_name FROM families WHERE id = 'FAM-9440579922'")['parent_name'] === $pn, 'an upload keeps the existing parent name');
+check(row("SELECT login_pin FROM students WHERE id = 'D1'")['login_pin'] === '601922', 'an upload leaves other students and PINs alone');
 array_map('unlink', glob("$tmp/*")); @rmdir($tmp);
 echo "PHP checks: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

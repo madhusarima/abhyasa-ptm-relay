@@ -32,7 +32,7 @@ function importStudents(string $text): array {
             if ($old && ($old['family_id'] !== $fid || $old['grade'] !== $grade) && scalar('SELECT COUNT(*) FROM bookings WHERE student_id = ?', [$id]) > 0) {
                 $errors[] = ['line' => $line, 'reason' => "$id already has bookings, so the family or grade cannot change."]; continue;
             }
-            if (row('SELECT 1 AS x FROM families WHERE mobile_number = ?', [$mobile])) q('UPDATE families SET parent_name = ? WHERE mobile_number = ?', [$parent, $mobile]);
+            if (row('SELECT 1 AS x FROM families WHERE mobile_number = ?', [$mobile])) q("UPDATE families SET parent_name = ? WHERE mobile_number = ? AND (parent_name = '' OR parent_name IS NULL)", [$parent, $mobile]);   // an existing parent name is never overwritten
             else q('INSERT INTO families (id, parent_name, mobile_number) VALUES (?,?,?)', [$fid, $parent, $mobile]);
             $pin = makePin($class, $mobile);
             if ($old) q('UPDATE students SET family_id = ?, student_name = ?, grade = ?, class_code = ?, mobile_number = ?, login_pin = ? WHERE id = ?', [$fid, $name, $grade, $class, $mobile, $pin, $id]);

@@ -14,7 +14,7 @@ export function importStudents(db, csvText) {
 
   const upFamily = db.prepare(
     `INSERT INTO families (id, parent_name, mobile_number) VALUES (?,?,?)
-     ON CONFLICT(mobile_number) DO UPDATE SET parent_name = excluded.parent_name`,
+     ON CONFLICT(mobile_number) DO UPDATE SET parent_name = CASE WHEN families.parent_name = '' THEN excluded.parent_name ELSE families.parent_name END`,
   );
   const getStudent = db.prepare('SELECT family_id, grade FROM students WHERE id = ?');
   const hasBookings = db.prepare('SELECT 1 FROM bookings WHERE student_id = ? LIMIT 1');
