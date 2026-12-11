@@ -286,3 +286,4 @@ select.input { padding-right: var(--space-sm); }
 .check { display: flex; align-items: center; gap: var(--space-sm); min-height: var(--control-h); font-size: var(--text-md); cursor: pointer; }
 .check input { width: 1.75rem; height: 1.75rem; accent-color: var(--color-ink); flex: none; }
 .check input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.table-wrap { overflow-x: auto; max-width: 100%; }

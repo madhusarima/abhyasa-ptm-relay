@@ -13,7 +13,7 @@ function familyOverview(string $fid): array {
         $total += count($desks);
         $sibs[] = ['id' => $s['id'], 'studentName' => $s['studentName'], 'grade' => $s['grade'], 'classCode' => $s['classCode'], 'wing' => $s['wing'], 'desks' => $desks];
     }
-    return $fam + ['siblings' => $sibs, 'totalDesks' => $total,
+    return $fam + ['siblings' => $sibs, 'totalDesks' => $total, 'leaveNotes' => leaveNotesForGrades($sibs),
         'hasBooking' => scalar('SELECT COUNT(*) FROM bookings WHERE family_id = ?', [$fid]) > 0,
         'locked' => scalar("SELECT COUNT(*) FROM bookings WHERE family_id = ? AND status <> 'PENDING'", [$fid]) > 0];
 }
@@ -46,7 +46,7 @@ function familyPass(string $fid, ?int $now = null): array {
         'bookings' => $bookings, 'live' => $live, 'next' => $next, 'waitSec' => $wait,
         'attendedCount' => $attended, 'totalDesks' => count($bookings), 'skippedCount' => $skipped,
         'gatePassId' => $done ? 'PASS-AV-' . str_replace('-', '', eventDate()) . '-' . str_replace('FAM-', '', $fid) : null,
-        'durationSec' => $dur, 'serverNowMs' => $now, 'gate' => familyGate($fid),
+        'durationSec' => $dur, 'serverNowMs' => $now, 'gate' => familyGate($fid), 'leaveNotes' => $ov['leaveNotes'],
     ];
 }
 
@@ -98,7 +98,7 @@ function adminSummary(): array {
             'familiesBooked' => scalar('SELECT COUNT(DISTINCT family_id) FROM bookings'), 'meetings' => array_sum($by),
             'pending' => $by['PENDING'] ?? 0, 'inProgress' => $by['IN_PROGRESS'] ?? 0, 'attended' => $by['ATTENDED'] ?? 0, 'skipped' => $by['SKIPPED'] ?? 0],
         'teachers' => array_map(fn($t) => ['id' => $t['id'], 'name' => $t['name'], 'deskLabel' => $t['deskLabel'], 'deskPin' => $t['deskPin'],
-            'isPaused' => (int) $t['isPaused'] === 1, 'slots' => $grid[$t['id']]], $teachers),
+            'isPaused' => (int) $t['isPaused'] === 1, 'onLeave' => in_array($t['id'], onLeaveIds(), true), 'slots' => $grid[$t['id']]], $teachers),
         'gate' => ['pin' => welcomePin(), 'required' => gateRequired(), 'arrived' => scalar('SELECT COUNT(*) FROM arrivals')],
         'serverNowMs' => nowMs(),
     ];

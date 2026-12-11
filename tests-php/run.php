@@ -7,7 +7,7 @@ file_put_contents("$tmp/config.php", "<?php return " . var_export([
     'eventDate' => '2026-11-12', 'durationSec' => 300, 'changeoverSec' => 60], true) . ";");
 putenv("PTM_CONFIG=$tmp/config.php");
 $h = __DIR__ . '/../hostinger/core/';
-foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import', 'events', 'settings', 'gate'] as $f) require_once "$h$f.php";
+foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import', 'events', 'settings', 'gate', 'staff'] as $f) require_once "$h$f.php";
 
 $pass = 0; $fail = 0;
 function check(bool $ok, string $what): void { global $pass, $fail; if ($ok) { $pass++; } else { $fail++; echo "FAIL: $what\n"; } }
@@ -154,8 +154,11 @@ check(gateRequired() === true, 'gate is required once switched on');
 check(throws(fn() => startMeeting($gb['id'], $gb['teacher_id']), 'NOT_REGISTERED'), 'cannot start before the welcome desk registers the family');
 check(familyGate($g)['arrived'] === false && familyGate($g)['required'] === true, 'parent pass shows not arrived');
 check(throws(fn() => gateCheckin('NOPE-0'), 'UNKNOWN_CODE') && throws(fn() => gateCheckin('  '), 'NO_CODE'), 'unknown or empty code refused');
+$gpin = row('SELECT login_pin FROM students WHERE id = ?', [$gcode])['login_pin'];
+$rp = gateCheckin($gpin, true);
+check($rp['already'] === false && $rp['children'][0]['code'] === $gcode, 'a parent PIN typed at the welcome desk is accepted when it is unique');
 $r1 = gateCheckin(strtolower($gcode), true);
-check($r1['already'] === false && count($r1['children']) >= 1 && $r1['reflection'] === true, 'check-in by code (any letter case) marks the family');
+check($r1['already'] === true && count($r1['children']) >= 1 && $r1['reflection'] === true, 'check-in by code (any letter case) marks the family');
 check(gateCheckin($gcode, false)['already'] === true && scalar('SELECT COUNT(*) FROM arrivals WHERE family_id = ?', [$g]) === 1, 'second check-in is "already registered", no duplicate');
 check(familyGate($g)['arrived'] === true && familyGate($g)['atMs'] > 0, 'pass shows registered time');
 $tq = teacherQueue($gb['teacher_id']);
@@ -172,6 +175,28 @@ setGateRequired(false);
 check(startMeeting($gb['id'], $gb['teacher_id'])['status'] === 'IN_PROGRESS', 'with the gate switched off, meetings start without it');
 check(preg_match('/^\d{4}$/', welcomePin()) === 1 && welcomePin() === welcomePin(), 'welcome PIN is 4 digits and stable');
 check(adminSummary()['gate']['pin'] === welcomePin(), 'office sees the welcome PIN');
+
+// ---- teachers: on leave, and adding ----
+$deskBefore = count(requiredDesks('3rd'));
+$mal = 'T08'; // Telugu for 1st to 5th
+check(count(array_filter(requiredDesks('3rd'), fn($d) => $d['teacherId'] === $mal)) === 1, 'Telugu desk is needed before leave');
+$lf = 'FAM-9111111106';
+$lb = findBundles($lf, 'MORNING'); lockBundle($lf, $st($lb[0]));
+$lv = setLeave('T14', true);
+check($lv['onLeave'] === true && !in_array('T14', array_column(requiredDesks('3rd'), 'teacherId'), true), 'a teacher on leave is not required any more');
+check(scalar("SELECT COUNT(*) FROM bookings WHERE teacher_id = 'T14' AND status = 'PENDING'") === 0, 'waiting bookings at that desk are cleared');
+check(count(requiredDesks('3rd')) === $deskBefore - 1, 'one desk fewer for 3rd');
+check(count(leaveNotesForGrades([['grade' => '3rd', 'studentName' => 'X']])) === 1, 'families are told who is on leave');
+check(count(array_filter(adminSummary()['teachers'], fn($t) => $t['id'] === 'T14' && $t['onLeave'])) === 1, 'office sees the leave flag');
+setLeave('T14', false);
+check(count(requiredDesks('3rd')) === $deskBefore, 'back from leave, the desk is needed again');
+check(throws(fn() => setLeave('T99', true), 'NO_TEACHER'), 'unknown teacher refused');
+$nt = addTeacher(['name' => 'Ravi', 'subject' => 'Drawing', 'grades' => ['3rd', '4th']]);
+check($nt['id'] === 'T17' && count(requiredDesks('3rd')) === $deskBefore + 1 && count(requiredDesks('5th')) === count(requiredDesks('5th')), 'a new teacher adds a desk');
+check(row('SELECT desk_label, desk_pin FROM teachers WHERE id = ?', ['T17'])['desk_label'] === 'Desk 17' && preg_match('/^\d{4}$/', row('SELECT desk_pin FROM teachers WHERE id = ?', ['T17'])['desk_pin']) === 1, 'new teacher gets a desk and a 4-digit PIN');
+$cv = addTeacher(['name' => 'Substitute', 'coverFor' => 'T12']);
+check(in_array('T12', onLeaveIds(), true) && !in_array('T12', array_column(requiredDesks('2nd'), 'teacherId'), true) && in_array($cv['id'], array_column(requiredDesks('2nd'), 'teacherId'), true), 'a substitute takes over and the absent teacher goes on leave');
+check(throws(fn() => addTeacher(['name' => '', 'subject' => 'x', 'grades' => ['3rd']]), 'BAD_NAME') && throws(fn() => addTeacher(['name' => 'A', 'subject' => 'x', 'grades' => ['13th']]), 'BAD_GRADE') && throws(fn() => addTeacher(['name' => 'A', 'subject' => '', 'grades' => ['3rd']]), 'BAD_SUBJECT'), 'bad teacher details refused');
 array_map('unlink', glob("$tmp/*")); @rmdir($tmp);
 echo "PHP checks: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

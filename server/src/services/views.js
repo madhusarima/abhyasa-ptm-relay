@@ -4,6 +4,8 @@ import { familyNeeds } from './bundleEngine.js';
 import { slotTime, slotStartMinutes } from '../domain/slots.js';
 import { toCsv } from './csv.js';
 import { familyGate, gateRequired, welcomePin } from './gateService.js';
+import { leaveNotes } from './staffService.js';
+import { onLeaveIds } from '../domain/roster.js';
 
 const withTime = (b) => ({ ...b, slotTime: slotTime(b.slotIndex) });
 export const remainingSec = (b, now, durSec) => (b.startedAtMs ? Math.max(0, Math.ceil((b.startedAtMs + durSec * 1000 - now) / 1000)) : durSec);
@@ -16,7 +18,7 @@ export function familyOverview(db, familyId) {
   }));
   const booked = db.prepare('SELECT COUNT(*) AS n FROM bookings WHERE family_id = ?').get(familyId).n;
   const started = !!db.prepare("SELECT 1 FROM bookings WHERE family_id = ? AND status != 'PENDING' LIMIT 1").get(familyId);
-  return { ...fam, siblings, totalDesks: siblings.reduce((n, s) => n + s.desks.length, 0), hasBooking: booked > 0, locked: started };
+  return { ...fam, siblings, totalDesks: siblings.reduce((n, s) => n + s.desks.length, 0), hasBooking: booked > 0, locked: started, leaveNotes: leaveNotes(db, siblings) };
 }
 
 // The parent's live relay pass.
@@ -43,6 +45,7 @@ export function familyPass(db, familyId, cfg, now = Date.now()) {
     durationSec: cfg.slotDurationSec,
     serverNowMs: now,
     gate: familyGate(db, familyId),
+    leaveNotes: overview.leaveNotes,
   };
 }
 
@@ -95,7 +98,7 @@ export function adminSummary(db, cfg, now = Date.now()) {
       meetings: tally.reduce((a, r) => a + r.n, 0),
       pending: by.PENDING ?? 0, inProgress: by.IN_PROGRESS ?? 0, attended: by.ATTENDED ?? 0, skipped: by.SKIPPED ?? 0,
     },
-    teachers: teachers.map((t) => ({ ...t, isPaused: !!t.isPaused, slots: grid[t.id] })),
+    teachers: teachers.map((t) => ({ ...t, isPaused: !!t.isPaused, onLeave: onLeaveIds(db).includes(t.id), slots: grid[t.id] })),
     gate: { pin: welcomePin(db), required: gateRequired(db), arrived: n('SELECT COUNT(*) AS n FROM arrivals') },
     serverNowMs: now,
   };

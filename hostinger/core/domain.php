@@ -33,8 +33,10 @@ function rosterData(): array {
 
 function requiredDesks(string $grade): array {
     $by = [];
+    $away = onLeaveIds();
     foreach (rows('SELECT t.id AS teacherId, t.name AS teacherName, t.desk_label AS deskLabel, t.wing AS wing, a.subject_name AS subject
                    FROM teacher_assignments a JOIN teachers t ON t.id = a.teacher_id WHERE a.grade = ? ORDER BY t.id, a.id', [$grade]) as $r) {
+        if (in_array($r['teacherId'], $away, true)) continue;
         $by[$r['teacherId']] ??= ['teacherId' => $r['teacherId'], 'teacherName' => $r['teacherName'], 'deskLabel' => $r['deskLabel'], 'wing' => $r['wing'], 'subjects' => []];
         $by[$r['teacherId']]['subjects'][] = $r['subject'];
     }

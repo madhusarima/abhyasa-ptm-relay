@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { ApiError, api } from '../lib/api';
 import { useLoad } from '../lib/hooks';
 import { ErrorBox, Loading } from '../components/Shell';
 import SlotMatrix from '../components/SlotMatrix';
 import { formatEventDate, loadConfig, setEventDateLocal, useEventDate } from '../lib/config';
 import type { AdminSummary, ImportResult } from '../types';
+
+const GRADE_LIST = ['LKG', 'UKG', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th', '9th', '10th'];
 
 export default function AdminOpsPage() {
   const { data, error, loading, reload } = useLoad(() => api.get<AdminSummary>('/api/admin/matrix'), [], ['relay:updated', 'matrix:changed'], 5000);
@@ -15,6 +17,11 @@ export default function AdminOpsPage() {
   const date = useEventDate();
   const [pick, setPick] = useState('');
   const [dateMsg, setDateMsg] = useState('');
+  const [teacherMsg, setTeacherMsg] = useState('');
+  const [tName, setTName] = useState('');
+  const [tSubject, setTSubject] = useState('');
+  const [tGrades, setTGrades] = useState<string[]>([]);
+  const [tCover, setTCover] = useState('');
 
   async function upload(f: File | undefined) {
     if (!f) return;
@@ -38,6 +45,28 @@ export default function AdminOpsPage() {
     } catch (e) { setMsg((e as ApiError).message); }
   }
 
+  async function leave(id: string, name: string, onLeave: boolean) {
+    const ask = onLeave
+      ? `Mark ${name} as on leave? Their desk will be removed from every family's plan, and any times already booked at this desk will be cleared.`
+      : `Mark ${name} as back at school? Their desk will be needed again. Families who already have a plan will need to add this desk by changing their plan.`;
+    if (!window.confirm(ask)) return;
+    setMsg(''); setTeacherMsg('');
+    try {
+      const r = await api.post<{ removedBookings: number; familiesAffected: number }>('/api/admin/teacher-leave', { teacherId: id, onLeave });
+      setTeacherMsg(onLeave ? `${name} is on leave. ${r.removedBookings} booked times were cleared for ${r.familiesAffected} families.` : `${name} is back.`);
+      await reload();
+    } catch (e) { setMsg((e as ApiError).message); }
+  }
+  async function addTeacher(e: FormEvent) {
+    e.preventDefault();
+    setMsg(''); setTeacherMsg('');
+    try {
+      const r = await api.post<{ id: string; leave: { removedBookings: number } | null }>('/api/admin/teachers', { name: tName.trim(), subject: tSubject.trim(), grades: tGrades, coverFor: tCover || undefined });
+      setTeacherMsg(`${tName.trim()} is added as ${r.id}.${r.leave ? ` The teacher they cover for is now on leave (${r.leave.removedBookings} booked times cleared).` : ''} Open "Show PINs" to see the desk PIN.`);
+      setTName(''); setTSubject(''); setTGrades([]); setTCover('');
+      await reload();
+    } catch (err) { setMsg((err as ApiError).message); }
+  }
   async function setGate(required: boolean) {
     setMsg('');
     try { await api.post('/api/admin/gate-setting', { required }); await reload(); }
@@ -134,18 +163,50 @@ export default function AdminOpsPage() {
       </section>
 
       <section className="stack" aria-labelledby="pins">
-        <h2 id="pins">Teacher desk PINs</h2>
+        <h2 id="pins">Teachers and desk PINs</h2>
+        {teacherMsg && <p className="notice notice--ok" role="status">{teacherMsg}</p>}
         <div className="btnrow"><button type="button" className="btn btn--ghost btn--sm" aria-pressed={showPins} onClick={() => setShowPins(!showPins)}>{showPins ? 'Hide PINs' : 'Show PINs'}</button></div>
-        <table className="table">
-          <thead><tr><th scope="col">Desk</th><th scope="col">Teacher</th><th scope="col">PIN</th><th scope="col">Status</th></tr></thead>
+        <div className="table-wrap"><table className="table">
+          <thead><tr><th scope="col">Desk</th><th scope="col">Teacher</th><th scope="col">PIN</th><th scope="col">Status</th><th scope="col">Leave</th></tr></thead>
           <tbody>
-            <tr><td>Welcome desk</td><td>Senior teacher at the gate</td><td className="num">{showPins ? data.gate.pin : '••••'}</td><td>{data.gate.required ? 'Gate check on' : 'Gate check off'}</td></tr>
+            <tr><td>Welcome desk</td><td>Senior teacher at the gate</td><td className="num">{showPins ? data.gate.pin : '••••'}</td><td>{data.gate.required ? 'Gate check on' : 'Gate check off'}</td><td />
+            </tr>
             {teachers.map((t) => (
-              <tr key={t.id}><td>{t.deskLabel}</td><td>{t.name}</td><td className="num">{showPins ? t.deskPin : '••••'}</td><td>{t.isPaused ? 'Paused' : 'Open'}</td></tr>
+              <tr key={t.id}><td>{t.deskLabel}</td><td>{t.name}</td><td className="num">{showPins ? t.deskPin : '••••'}</td><td>{t.onLeave ? 'On leave' : t.isPaused ? 'Paused' : 'Open'}</td>
+                <td><button type="button" className="btn btn--ghost btn--sm" onClick={() => void leave(t.id, t.name, !t.onLeave)}>{t.onLeave ? 'Back at school' : 'Mark on leave'}</button></td></tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </section>
+
+      <form className="stack" onSubmit={(e) => void addTeacher(e)} aria-labelledby="addt">
+        <h2 id="addt">Add a teacher</h2>
+        <p>Use this for a new teacher, or for a substitute. Families who already have a plan will need to change their plan to meet a newly added desk.</p>
+        <label className="field"><span className="field__label">Teacher name</span>
+          <input className="input" value={tName} maxLength={60} onChange={(e) => setTName(e.target.value)} autoComplete="off" />
+        </label>
+        <label className="field"><span className="field__label">Covering for (optional). That teacher goes on leave and this teacher takes all their classes.</span>
+          <select className="input" value={tCover} onChange={(e) => setTCover(e.target.value)}>
+            <option value="">Not covering for anyone</option>
+            {teachers.filter((t) => !t.onLeave).map((t) => <option key={t.id} value={t.id}>{t.deskLabel}, {t.name}</option>)}
+          </select>
+        </label>
+        {!tCover && (
+          <>
+            <label className="field"><span className="field__label">Subject</span>
+              <input className="input" value={tSubject} maxLength={60} onChange={(e) => setTSubject(e.target.value)} autoComplete="off" />
+            </label>
+            <fieldset className="field"><legend className="field__label">Classes this teacher meets parents for</legend>
+              <div className="btnrow">
+                {GRADE_LIST.map((g) => (
+                  <label key={g} className="check"><input type="checkbox" checked={tGrades.includes(g)} onChange={(e) => setTGrades(e.target.checked ? [...tGrades, g] : tGrades.filter((x) => x !== g))} /><span>{g}</span></label>
+                ))}
+              </div>
+            </fieldset>
+          </>
+        )}
+        <div className="btnrow"><button className="btn btn--primary" disabled={!tName.trim() || (!tCover && (!tSubject.trim() || !tGrades.length))}>Add teacher</button></div>
+      </form>
     </div>
   );
 }

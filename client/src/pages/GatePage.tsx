@@ -47,7 +47,7 @@ export default function GatePage({ role }: { role: 'welcome' | 'teacher' | 'admi
         <form className="stack" onSubmit={register} noValidate aria-labelledby="reg">
           <h2 id="reg">Register a family</h2>
           <label className="field">
-            <span className="field__label">Student code number (any one child of the family)</span>
+            <span className="field__label">Student code number, the short number in the student list, for example 101 (any one child of the family)</span>
             <input ref={box} className="input input--pin" autoFocus autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={20}
                    value={code} onChange={(e) => setCode(e.target.value.replace(/\s/g, '').toUpperCase())} placeholder="101" />
           </label>

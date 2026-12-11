@@ -23,7 +23,7 @@ export default function SlotMatrix({ teachers }: { teachers: AdminSummary['teach
         <tbody>
           {teachers.map((t) => (
             <tr key={t.id}>
-              <th scope="row">{t.deskLabel.replace('Desk ', '')} {t.name}</th>
+              <th scope="row">{t.deskLabel.replace('Desk ', '')} {t.name}{t.onLeave ? ' (on leave)' : ''}</th>
               {t.slots.map((s, i) => (
                 <td key={i} className={`m m--${s ? s.toLowerCase() : 'free'}${i % 10 === 9 ? ' is-buffer' : ''}`} title={`${t.name}, ${clock(i)}: ${s ? LABEL[s] : i % 10 === 9 ? 'Buffer' : 'Free'}`}>
                   <span className="visually-hidden">{s ? LABEL[s] : 'Free'}</span>

@@ -5,6 +5,7 @@ import { useLang } from '../lib/i18n';
 import { navigate } from '../lib/router';
 import { ErrorBox, Loading } from '../components/Shell';
 import ExitGatePass from '../components/ExitGatePass';
+import LeaveNotes from '../components/LeaveNotes';
 import CancelPlan from '../components/CancelPlan';
 import type { Booking, Pass } from '../types';
 
@@ -37,6 +38,7 @@ export default function ParentPassPage() {
   return (
     <div className="stack stack--lg">
       <h1>{t('passTitle')}</h1>
+      <LeaveNotes notes={data.leaveNotes} />
 
       {data.gate.required && !data.gate.arrived && !data.gatePassId && <p className="notice notice--warn" role="status"><strong>{t('gateFirst')}</strong></p>}
       {data.gate.arrived && data.gate.atMs && !data.gatePassId && <p className="notice notice--ok" role="status">{t('gateDone', { t: clock(data.gate.atMs) })}</p>}

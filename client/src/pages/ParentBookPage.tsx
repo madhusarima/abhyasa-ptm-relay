@@ -5,6 +5,7 @@ import { useLang } from '../lib/i18n';
 import { navigate, setQuery, useLocation } from '../lib/router';
 import { ErrorBox, Loading } from '../components/Shell';
 import CancelPlan from '../components/CancelPlan';
+import LeaveNotes from '../components/LeaveNotes';
 import type { Booking, Bundle, Overview, Step } from '../types';
 
 type Win = 'MORNING' | 'AFTERNOON';
@@ -58,6 +59,7 @@ export default function ParentBookPage() {
   return (
     <div className="stack stack--lg">
       <h1>{t('bookTitle')}</h1>
+      <LeaveNotes notes={fam.leaveNotes} />
 
       {okNote && <p className="notice notice--ok" role="status">{okNote}</p>}
 

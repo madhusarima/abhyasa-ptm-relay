@@ -41,7 +41,10 @@ export const ROSTER = [
 ];
 
 // One entry per teacher the student must meet, subjects merged into one label.
+export const onLeaveIds = (db) => (db.prepare("SELECT v FROM settings WHERE k = 'leave'").get()?.v ?? '').split(',').filter(Boolean);
+
 export function requiredDesks(db, grade) {
+  const away = onLeaveIds(db);
   const rows = db
     .prepare(
       `SELECT t.id AS teacherId, t.name AS teacherName, t.desk_label AS deskLabel, t.wing AS wing, a.subject_name AS subject
@@ -51,6 +54,7 @@ export function requiredDesks(db, grade) {
     .all(grade);
   const byTeacher = new Map();
   for (const r of rows) {
+    if (away.includes(r.teacherId)) continue;
     const d = byTeacher.get(r.teacherId) ?? { teacherId: r.teacherId, teacherName: r.teacherName, deskLabel: r.deskLabel, wing: r.wing, subjects: [] };
     d.subjects.push(r.subject);
     byTeacher.set(r.teacherId, d);

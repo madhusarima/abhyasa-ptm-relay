@@ -13,6 +13,8 @@ import { lockBundle, bookingViews } from './services/bookingService.js';
 import { cancelPlan, eventsSince } from './services/eventService.js';
 import { getEventDate, setEventDate } from './services/settingsService.js';
 import { gateCheckin, gateUndo, gateList, gateRequired, setGateRequired, welcomePin } from './services/gateService.js';
+import { setLeave, addTeacher } from './services/staffService.js';
+import { onLeaveIds } from './domain/roster.js';
 import * as relay from './services/relayService.js';
 import { importStudents } from './services/importService.js';
 import { familyOverview, familyPass, teacherQueue, adminSummary, attendanceCsv } from './services/views.js';
@@ -72,7 +74,7 @@ export function createApp(db, cfg) {
       windows: { MORNING: '09:00 AM to 12:00 PM', AFTERNOON: '01:00 PM to 03:00 PM' }, serverNowMs: Date.now(),
     }));
   app.get('/api/teachers/public', (_req, res) =>
-    res.json({ teachers: db.prepare('SELECT id, name, desk_label AS deskLabel FROM teachers ORDER BY id').all() }));
+    res.json({ teachers: db.prepare('SELECT id, name, desk_label AS deskLabel FROM teachers ORDER BY id').all().filter((t) => !onLeaveIds(db).includes(t.id)) }));
 
   const pinLimit = limiter(30, 5 * 60 * 1000);
   const staffLimit = limiter(10, 5 * 60 * 1000);
@@ -170,6 +172,8 @@ export function createApp(db, cfg) {
     res.json(result);
   }));
   app.post('/api/admin/event-date', admin, wrap((req, res) => res.json({ eventDate: setEventDate(db, req.body?.eventDate) })));
+  app.post('/api/admin/teacher-leave', admin, wrap((req, res) => res.json(setLeave(db, String(req.body?.teacherId ?? ''), !!req.body?.onLeave))));
+  app.post('/api/admin/teachers', admin, wrap((req, res) => res.status(201).json(addTeacher(db, req.body))));
   app.post('/api/admin/gate-setting', admin, wrap((req, res) => { setGateRequired(db, !!req.body?.required); res.json({ required: gateRequired(db) }); }));
   app.post('/api/admin/reset', admin, wrap((req, res) => {
     if (req.body?.confirm !== 'RESET') throw new AppError(400, 'CONFIRM_NEEDED', 'Type RESET to confirm.');

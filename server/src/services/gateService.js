@@ -14,11 +14,22 @@ export function welcomePin(db) {
 export const hasArrived = (db, fid) => !!db.prepare('SELECT 1 FROM arrivals WHERE family_id = ?').get(fid);
 const children = (db, fid) => db.prepare('SELECT id AS code, student_name AS name, grade FROM students WHERE family_id = ? ORDER BY id').all(fid);
 
+// The student code (e.g. 101). If a 6-digit parent PIN is typed instead, accept it when it points to one family.
+function findStudentForGate(db, code) {
+  const s = db.prepare('SELECT id, family_id FROM students WHERE UPPER(id) = UPPER(?)').get(code);
+  if (s) return s;
+  if (/^\d{6}$/.test(code)) {
+    const hits = db.prepare('SELECT id, family_id FROM students WHERE login_pin = ? ORDER BY id').all(code);
+    if (new Set(hits.map((h) => h.family_id)).size === 1) return hits[0];
+    if (hits.length) throw new AppError(409, 'CODE_NEEDED', 'More than one family has this PIN. Please type the student code number instead (the short number, for example 101).');
+  }
+  throw new AppError(404, 'UNKNOWN_CODE', `No student has the code ${code}. Type the student code number (the short number from the student list, for example 101), not the parent PIN.`);
+}
+
 export function gateCheckin(db, rawCode, reflection = true, now = Date.now()) {
   const code = String(rawCode ?? '').trim();
   if (!code) throw new AppError(400, 'NO_CODE', 'Type the student code number.');
-  const s = db.prepare('SELECT id, family_id FROM students WHERE UPPER(id) = UPPER(?)').get(code);
-  if (!s) throw new AppError(404, 'UNKNOWN_CODE', `No student has the code ${code}. Check the number and try again.`);
+  const s = findStudentForGate(db, code);
   const fam = db.prepare('SELECT parent_name AS parentName FROM families WHERE id = ?').get(s.family_id);
   let a = db.prepare('SELECT at_ms, reflection FROM arrivals WHERE family_id = ?').get(s.family_id);
   const already = !!a;
@@ -30,8 +41,7 @@ export function gateCheckin(db, rawCode, reflection = true, now = Date.now()) {
 }
 
 export function gateUndo(db, rawCode) {
-  const s = db.prepare('SELECT family_id FROM students WHERE UPPER(id) = UPPER(?)').get(String(rawCode ?? '').trim());
-  if (!s) throw new AppError(404, 'UNKNOWN_CODE', 'No student has that code.');
+  const s = findStudentForGate(db, String(rawCode ?? '').trim());
   if (db.prepare("SELECT 1 FROM bookings WHERE family_id = ? AND status != 'PENDING'").get(s.family_id)) {
     throw new AppError(409, 'MEETING_STARTED', 'A meeting has already started for this family, so the registration stays.');
   }
