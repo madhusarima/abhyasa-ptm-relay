@@ -3,12 +3,14 @@ import { ApiError, api, setSession } from '../lib/api';
 import { navigate } from '../lib/router';
 import { useLang } from '../lib/i18n';
 import { LangSwitch } from '../components/Shell';
+import { useEventDate } from '../lib/config';
 import type { Overview } from '../types';
 
 type Mode = 'parent' | 'teacher' | 'admin';
 
 export default function LoginPage() {
   const { t } = useLang();
+  const date = useEventDate();
   const [mode, setMode] = useState<Mode>('parent');
   const names = { parent: t('parent'), teacher: t('teacher'), admin: t('admin') };
   return (
@@ -20,7 +22,7 @@ export default function LoginPage() {
       <section className="login__grid">
         <div className="login__intro">
           <h1>{t('ptm')}</h1>
-          <p className="lead">{t('date')}</p>
+          <p className="lead">{date.label}</p>
           <p className="lead muted">{t('sessions')}</p>
         </div>
         <div className="login__card">

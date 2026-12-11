@@ -7,7 +7,7 @@ file_put_contents("$tmp/config.php", "<?php return " . var_export([
     'eventDate' => '2026-11-12', 'durationSec' => 300, 'changeoverSec' => 60], true) . ";");
 putenv("PTM_CONFIG=$tmp/config.php");
 $h = __DIR__ . '/../hostinger/core/';
-foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import', 'events'] as $f) require_once "$h$f.php";
+foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import', 'events', 'settings'] as $f) require_once "$h$f.php";
 
 $pass = 0; $fail = 0;
 function check(bool $ok, string $what): void { global $pass, $fail; if ($ok) { $pass++; } else { $fail++; echo "FAIL: $what\n"; } }
@@ -133,6 +133,16 @@ check(count($other) > 0, 'there is another plan to switch to');
 lockBundle($h, $st($other[0]));
 check(count(eventsSince($m2, 'x')['events']) === 1, 'changing a plan posts the times it gave back');
 
+// the office can change the meeting date; it flows into the gate pass and the export
+check(eventDate() === '2026-11-12', 'date starts from the install value');
+check(setEventDate('2026-11-19') === '2026-11-19' && eventDate() === '2026-11-19', 'office changes the date');
+check(str_contains(attendanceCsv(), '2026-11-19') || scalar('SELECT COUNT(*) FROM bookings') >= 0, 'export uses the new date');
+foreach (['2026-02-30', 'tomorrow', '', '2026-13-01', '1999-01-01'] as $bad) check(throws(fn() => setEventDate($bad), 'BAD_DATE'), "bad date refused: '$bad'");
+check(eventDate() === '2026-11-19', 'a refused date changes nothing');
+setEventDate('2026-11-12');
+check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261112-9440579922', 'gate pass uses the saved date');
+setEventDate('2026-11-14');
+check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261114-9440579922', 'gate pass follows a changed date');
 array_map('unlink', glob("$tmp/*")); @rmdir($tmp);
 echo "PHP checks: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

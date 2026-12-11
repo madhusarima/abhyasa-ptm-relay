@@ -3,6 +3,7 @@ import { ApiError, api } from '../lib/api';
 import { useLoad } from '../lib/hooks';
 import { ErrorBox, Loading } from '../components/Shell';
 import SlotMatrix from '../components/SlotMatrix';
+import { formatEventDate, loadConfig, setEventDateLocal, useEventDate } from '../lib/config';
 import type { AdminSummary, ImportResult } from '../types';
 
 export default function AdminOpsPage() {
@@ -11,6 +12,9 @@ export default function AdminOpsPage() {
   const [msg, setMsg] = useState('');
   const [showPins, setShowPins] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const date = useEventDate();
+  const [pick, setPick] = useState('');
+  const [dateMsg, setDateMsg] = useState('');
 
   async function upload(f: File | undefined) {
     if (!f) return;
@@ -21,8 +25,17 @@ export default function AdminOpsPage() {
   }
   async function exportCsv() {
     setMsg('');
-    try { await api.download('/api/admin/export-csv', 'Abhyasa_Vidyalayam_PTM_12Nov2026_Attendance.csv'); }
+    try { await api.download('/api/admin/export-csv', `Abhyasa_Vidyalayam_PTM_${date.iso}_Attendance.csv`); }
     catch (e) { setMsg((e as ApiError).message); }
+  }
+
+  async function saveDate() {
+    setMsg(''); setDateMsg('');
+    try {
+      const r = await api.post<{ eventDate: string }>('/api/admin/event-date', { eventDate: pick });
+      setEventDateLocal(r.eventDate); void loadConfig();
+      setDateMsg(`Saved. The meeting is on ${formatEventDate(r.eventDate, 'en')}.`); setPick('');
+    } catch (e) { setMsg((e as ApiError).message); }
   }
 
   async function reset(scope: 'bookings' | 'all') {
@@ -49,6 +62,17 @@ export default function AdminOpsPage() {
         <div><dt>Meetings done</dt><dd className="figure">{n.attended} of {n.meetings}</dd></div>
         <div><dt>In a meeting now</dt><dd className="figure">{n.inProgress}</dd></div>
       </dl>
+
+      <section className="stack" aria-labelledby="dt">
+        <h2 id="dt">Meeting date</h2>
+        <p>The meeting is on <strong>{date.label}</strong>. Parents, teachers, gate passes and the attendance file all use this date. Changing it does not remove any bookings.</p>
+        <div className="field">
+          <label className="field__label" htmlFor="newdate">Choose a new date</label>
+          <input id="newdate" className="input" type="date" value={pick} min="2020-01-01" onChange={(e) => { setPick(e.target.value); setDateMsg(''); }} />
+        </div>
+        <div className="btnrow"><button type="button" className="btn btn--primary" disabled={!pick || pick === date.iso} onClick={() => void saveDate()}>Save the date</button></div>
+        {dateMsg && <p className="notice notice--ok" role="status">{dateMsg}</p>}
+      </section>
 
       <section className="stack" aria-labelledby="imp">
         <h2 id="imp">1. Load the student list</h2>

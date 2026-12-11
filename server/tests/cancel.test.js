@@ -57,3 +57,16 @@ describe('cancel my plan', () => {
     expect(eventsSince(db, mark, 'x').events).toHaveLength(1);
   });
 });
+
+describe('meeting date', () => {
+  it('starts from the configured date, can be changed by the office, and refuses nonsense', async () => {
+    const { setEventDate, getEventDate } = await import('../src/services/settingsService.js');
+    const { cfg } = await import('./helpers.js');
+    const db = freshDb(ROWS);
+    expect(getEventDate(db, cfg)).toBe('2026-11-12');
+    expect(setEventDate(db, '2026-11-19')).toBe('2026-11-19');
+    expect(getEventDate(db, cfg)).toBe('2026-11-19');
+    for (const bad of ['2026-02-30', 'tomorrow', '', '2026-13-01', '1999-01-01', null]) expect(() => setEventDate(db, bad)).toThrow(/real date/);
+    expect(getEventDate(db, cfg)).toBe('2026-11-19');
+  });
+});

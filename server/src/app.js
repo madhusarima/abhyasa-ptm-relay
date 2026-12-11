@@ -11,6 +11,7 @@ import { normalizeMobile } from './domain/normalize.js';
 import { findBundles } from './services/bundleEngine.js';
 import { lockBundle, bookingViews } from './services/bookingService.js';
 import { cancelPlan, eventsSince } from './services/eventService.js';
+import { getEventDate, setEventDate } from './services/settingsService.js';
 import * as relay from './services/relayService.js';
 import { importStudents } from './services/importService.js';
 import { familyOverview, familyPass, teacherQueue, adminSummary, attendanceCsv } from './services/views.js';
@@ -64,7 +65,7 @@ export function createApp(db, cfg) {
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
   app.get('/api/config', (_req, res) =>
     res.json({
-      eventDate: cfg.eventDate, durationSec: cfg.slotDurationSec, slotMinutes: SLOT_MINUTES,
+      eventDate: getEventDate(db, cfg), durationSec: cfg.slotDurationSec, slotMinutes: SLOT_MINUTES,
       windows: { MORNING: '09:00 AM to 12:00 PM', AFTERNOON: '01:00 PM to 03:00 PM' }, serverNowMs: Date.now(),
     }));
   app.get('/api/teachers/public', (_req, res) =>
@@ -155,6 +156,7 @@ export function createApp(db, cfg) {
     io.to('admin:global').emit('matrix:changed', { slots: [], serverNowMs: Date.now() });
     res.json(result);
   }));
+  app.post('/api/admin/event-date', admin, wrap((req, res) => res.json({ eventDate: setEventDate(db, req.body?.eventDate) })));
   app.post('/api/admin/reset', admin, wrap((req, res) => {
     if (req.body?.confirm !== 'RESET') throw new AppError(400, 'CONFIRM_NEEDED', 'Type RESET to confirm.');
     db.transaction(() => {
@@ -166,7 +168,7 @@ export function createApp(db, cfg) {
     res.json({ ok: true });
   }));
   app.get('/api/admin/export-csv', admin, wrap((_req, res) => {
-    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="Abhyasa_Vidyalayam_PTM_12Nov2026_Attendance.csv"' });
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="Abhyasa_Vidyalayam_PTM_${getEventDate(db, cfg)}_Attendance.csv"` });
     res.send('﻿' + attendanceCsv(db, cfg));
   }));
 

@@ -1,3 +1,4 @@
+import { getEventDate } from './settingsService.js';
 import { bookingViews } from './bookingService.js';
 import { familyNeeds } from './bundleEngine.js';
 import { slotTime, slotStartMinutes } from '../domain/slots.js';
@@ -37,7 +38,7 @@ export function familyPass(db, familyId, cfg, now = Date.now()) {
     siblings: overview.siblings.map(({ id, studentName, grade }) => ({ id, studentName, grade })),
     bookings, live, next, waitSec, attendedCount, totalDesks: bookings.length,
     skippedCount: bookings.filter((b) => b.status === 'SKIPPED').length,
-    gatePassId: done ? `PASS-AV-${cfg.eventDate.replaceAll('-', '')}-${familyId.replace('FAM-', '')}` : null,
+    gatePassId: done ? `PASS-AV-${getEventDate(db, cfg).replaceAll('-', '')}-${familyId.replace('FAM-', '')}` : null,
     durationSec: cfg.slotDurationSec,
     serverNowMs: now,
   };
@@ -104,7 +105,7 @@ export function attendanceCsv(db, cfg) {
     )
     .all()
     .map((r) => [
-      cfg.eventDate, slotTime(r.slot_index), r.desk_label, r.teacher, r.subjects_label, r.adm, r.student_name, r.grade,
+      getEventDate(db, cfg), slotTime(r.slot_index), r.desk_label, r.teacher, r.subjects_label, r.adm, r.student_name, r.grade,
       r.parent_name, r.mobile_number, r.status, r.attendance, iso(r.started_at_ms), iso(r.completed_at_ms),
       r.started_at_ms && r.completed_at_ms ? Math.round((r.completed_at_ms - r.started_at_ms) / 1000) : '',
     ]);

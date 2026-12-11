@@ -3,6 +3,7 @@ import { getSession, type Session } from './lib/api';
 import { navigate, useLocation } from './lib/router';
 import { useLang } from './lib/i18n';
 import { Shell } from './components/Shell';
+import { loadConfig, useEventDate } from './lib/config';
 import LoginPage from './pages/LoginPage';
 import ParentBookPage from './pages/ParentBookPage';
 import ParentPassPage from './pages/ParentPassPage';
@@ -27,7 +28,10 @@ export default function App() {
   const session = useSyncExternalStore(subSession, snapSession);
   const path = useLocation().split('?')[0];
   const { t, lang } = useLang();
+  const date = useEventDate();
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { void loadConfig(); }, []);
+  useEffect(() => { document.title = `Abhyasa Vidyalayam PTM, ${date.label}`; }, [date.label]);
 
   const allowed = session?.role === 'parent' ? ['/book', '/pass'] : session ? [HOME[session.role]] : ['/'];
   const ok = allowed.includes(path);

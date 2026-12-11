@@ -1,8 +1,8 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind, palette Espresso/Matcha/Oat Cream (by request) (deal 1/3, seed school-parent-teacher-meeting-9d44·1acb7a4c·2026-12-10·r0)
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind, palette Lemon/Ink/Poppy (by request) (deal 1/3, seed school-parent-teacher-meeting-9d44·1acb7a4c·2026-12-10·r0)
  * nav: ink top bar with square tab cells · signature: the route, one numbered stop per desk, and the live timer plate · states: loading, empty, error, full · wayfind: platform
- * axes: light/mono/cool · surface: absolute (white text on espresso panels only) · posture: committed · contrast: pass · type: Atkinson Hyperlegible body, Chivo Mono figures (by request, mobile readability) · v2.0.0 */
+ * axes: light/mono/cool · surface: absolute (white text on ink panels only) · posture: committed · contrast: pass · type: Atkinson Hyperlegible body, Chivo Mono figures (by request, mobile readability) · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V3 · weakest: V, an app screen has little room to vary its shell; the route and the timer plate carry the identity instead */
-/* Hallmark · waive 7b · white is only text and border on the espresso panels (top bar, plates, live status, pop-up), never a page background · the principal asked for white on brown so every parent can read the panels in a bright hall */
+/* Hallmark · waive 7b · white is only text and border on the ink panels (top bar, plates, live status, pop-up), never a page background · the principal asked for white on brown so every parent can read the panels in a bright hall */
 @import url("./tokens.css");
 @import url("./base.css");
 
@@ -67,9 +67,9 @@ small, th, figcaption, dt { font-weight: 500; }
 }
 .btn:hover { background: var(--color-paper-2); }
 .btn:active { transform: translateY(1px); }
-.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; transform: none; }
-.btn--primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
-.btn--primary:hover { background: var(--color-ink); border-color: var(--color-ink); }
+.btn:disabled, .btn[aria-disabled="true"] { background: var(--color-paper-2); border-color: var(--color-rule); color: var(--color-muted); cursor: not-allowed; transform: none; }
+.btn--primary { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-on-ink); }
+.btn--primary:hover { background: var(--color-accent); border-color: var(--color-accent); }
 .btn--ghost { color: var(--color-ink); border-color: var(--color-ink); background: var(--color-paper-3); }
 .btn--ghost[aria-pressed="true"] { background: var(--color-ink); color: var(--color-on-ink); }
 .btn--sm { min-height: 44px; padding: var(--space-xs) var(--space-md); font-size: var(--text-sm); }
@@ -95,7 +95,7 @@ select.input { padding-right: var(--space-sm); }
 /* ---- notices, skeleton ---- */
 .notice { border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-3); padding: var(--space-sm) var(--space-md); display: grid; gap: var(--space-xs); justify-items: start; }
 .notice--error { border-color: var(--color-error); }
-.notice--warn { background: var(--color-accent-2); color: var(--color-ink); }
+.notice--warn { background: var(--color-paper-3); border-color: var(--color-accent); border-left-width: var(--space-xs); }
 .notice--live { border-color: var(--color-accent); }
 .skeleton { height: 160px; border: var(--rule-bar) solid var(--color-rule); background: var(--color-paper-2); }
 
@@ -165,18 +165,18 @@ select.input { padding-right: var(--space-sm); }
 .status__timer { font-size: var(--text-figure); line-height: 1; margin: 0; }
 .status--live { background: var(--color-ink); color: var(--color-on-ink); }
 .status--live .status__timer { color: var(--color-on-ink); }
-.status--warn { background: var(--color-accent-2); color: var(--color-ink); }
-.status--warn .status__timer { color: var(--color-ink); animation: blink-once var(--dur-long) steps(4) 1; }
+.status--warn { background: var(--color-accent); color: var(--color-on-ink); border-color: var(--color-accent); }
+.status--warn .status__timer { color: var(--color-on-ink); animation: blink-once var(--dur-long) steps(4) 1; }
 .status__warn { font-weight: 800; font-size: var(--text-lg); }
 .status__actions { display: grid; gap: var(--space-sm); justify-items: start; margin-top: var(--space-xs); }
 .status .btn--primary { background: var(--color-accent-2); border-color: var(--color-accent-2); color: var(--color-ink); }
 .status .btn--primary:hover { background: var(--color-paper); border-color: var(--color-on-ink); }
 .status--warn .btn--primary { background: var(--color-ink); border-color: var(--color-ink); color: var(--color-on-ink); }
-.status--warn .on-ink { color: var(--color-ink); border-color: var(--color-ink); }
+.status--warn .on-ink { color: var(--color-on-ink); border-color: var(--color-on-ink); }
 @keyframes blink-once { from { opacity: 0.15; } to { opacity: 1; } }
 
 .meter { height: 20px; border: var(--rule-bar) solid var(--color-ink); background: var(--color-paper-3); overflow: hidden; }
-.meter span { display: block; height: 100%; background: var(--color-matcha); transform-origin: left center; transition: transform var(--dur-short) var(--ease-out); }
+.meter span { display: block; height: 100%; background: var(--color-poppy); transform-origin: left center; transition: transform var(--dur-short) var(--ease-out); }
 
 .gate { display: grid; gap: var(--space-sm); padding: var(--space-lg); border: var(--rule-bar) solid var(--color-success); background: color-mix(in oklch, var(--color-success) 12%, var(--color-paper-3)); }
 .gate__ok { font-size: var(--text-lg); font-weight: 800; }
@@ -258,9 +258,9 @@ select.input { padding-right: var(--space-sm); }
 .confirm { display: grid; gap: var(--space-md); padding: var(--space-lg); border: var(--rule-bar) solid var(--color-error); background: var(--color-paper-3); }
 .confirm h2 { font-size: var(--text-xl); }
 .confirm .btn { flex: 1 1 14rem; }
-.plan--fresh { box-shadow: inset 8px 0 0 var(--color-matcha); }
+.plan--fresh { background: var(--color-accent-2); box-shadow: inset 8px 0 0 var(--color-poppy); }
 .plan__fresh { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; padding: 0 var(--space-md) var(--space-sm); font-weight: 700; }
-.plan--on .plan__fresh { background: var(--color-paper-3); padding-top: var(--space-sm); }
+.plan--on .plan__fresh { background: var(--color-accent-2); padding-top: var(--space-sm); }
 
 .toast { position: fixed; z-index: var(--z-toast); top: var(--space-sm); inset-inline: var(--space-sm); display: grid; justify-items: center; pointer-events: none; }
 .toast__in { position: relative; pointer-events: auto; display: grid; gap: var(--space-sm); width: min(100%, 36rem); padding: var(--space-lg);

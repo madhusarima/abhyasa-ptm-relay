@@ -45,7 +45,7 @@ function familyPass(string $fid, ?int $now = null): array {
         'siblings' => array_map(fn($s) => ['id' => $s['id'], 'studentName' => $s['studentName'], 'grade' => $s['grade']], $ov['siblings']),
         'bookings' => $bookings, 'live' => $live, 'next' => $next, 'waitSec' => $wait,
         'attendedCount' => $attended, 'totalDesks' => count($bookings), 'skippedCount' => $skipped,
-        'gatePassId' => $done ? 'PASS-AV-' . str_replace('-', '', $c['eventDate']) . '-' . str_replace('FAM-', '', $fid) : null,
+        'gatePassId' => $done ? 'PASS-AV-' . str_replace('-', '', eventDate()) . '-' . str_replace('FAM-', '', $fid) : null,
         'durationSec' => $dur, 'serverNowMs' => $now,
     ];
 }
@@ -113,7 +113,7 @@ function attendanceCsv(): string {
         FROM bookings b JOIN students s ON s.id = b.student_id JOIN teachers t ON t.id = b.teacher_id JOIN families f ON f.id = b.family_id
         ORDER BY b.slot_index, t.id') as $r) {
         $secs = $r['started_at_ms'] && $r['completed_at_ms'] ? (int) round(($r['completed_at_ms'] - $r['started_at_ms']) / 1000) : '';
-        $put([cfg()['eventDate'], slotTime((int) $r['slot_index']), $r['desk_label'], $r['teacher'], $r['subjects_label'], $r['adm'], $r['student_name'], $r['grade'],
+        $put([eventDate(), slotTime((int) $r['slot_index']), $r['desk_label'], $r['teacher'], $r['subjects_label'], $r['adm'], $r['student_name'], $r['grade'],
             $r['parent_name'], $r['mobile_number'], $r['status'], $r['attendance'], $iso($r['started_at_ms']), $iso($r['completed_at_ms']), $secs]);
     }
     rewind($h);

@@ -66,6 +66,22 @@ const must = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('ok 
   await b.waitForSelector('text=Your live pass');
   must(await b.locator('.row--step').count() >= 1, 'parent B locked a plan using the freed time');
 
+  // the office changes the meeting date; every screen follows
+  await office.goto(BASE + '/admin');
+  await office.waitForSelector('#newdate');
+  await office.screenshot({ path: `${SHOTS}/17-office-date.png`, fullPage: true });
+  await office.fill('#newdate', '2026-11-19');
+  await office.click('text=Save the date');
+  await office.waitForSelector('text=Thursday, 19 November 2026');
+  must(true, 'the office saved a new date');
+  const anon = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+  await anon.goto(BASE);
+  await anon.waitForSelector('text=Thursday, 19 November 2026');
+  must(true, 'the login page shows the new date');
+  await office.fill('#newdate', '2026-11-12');
+  await office.click('text=Save the date');
+  await office.waitForSelector('text=Thursday, 12 November 2026');
+
   // Telugu on a phone
   await b.evaluate(() => localStorage.setItem('av_lang', 'te'));
   await b.goto(BASE + '/book');
