@@ -72,12 +72,19 @@ function findBundles(string $fid, string $window, int $max = 4): array {
             break;
         }
     }
-    $n = count($found);
+    // Plans that use a time somebody just gave back go first (at most two), so those times are easy to grab.
+    $hot = recentFreedKeys();
+    $opened = fn($steps) => count(array_filter($steps, fn($s) => isset($hot[$s['desk']['teacherId'] . '|' . $s['slotIndex']])));
+    $fresh = array_slice(array_values(array_filter($found, fn($st) => $opened($st) > 0)), 0, min(2, $max - 1));
+    $rest = array_values(array_filter($found, fn($st) => !in_array($st, $fresh, true)));
+    $room = $max - count($fresh);
+    $n = count($rest);
     $picks = [];
-    if ($n <= $max) $picks = $found;
-    else for ($i = 0; $i < $max; $i++) $picks[] = $found[(int) round($i * ($n - 1) / ($max - 1))];
+    if ($n <= $room) $picks = $rest;
+    else for ($i = 0; $i < $room; $i++) $picks[] = $rest[$room > 1 ? (int) round($i * ($n - 1) / ($room - 1)) : 0];
+    $picks = array_merge($fresh, $picks);
 
-    return array_map(function ($steps) use ($window) {
+    return array_map(function ($steps) use ($window, $opened) {
         $out = [];
         foreach ($steps as $i => $s) {
             $out[] = ['sequenceOrder' => $i + 1, 'studentId' => $s['group']['id'], 'studentName' => $s['group']['studentName'], 'grade' => $s['group']['grade'],
@@ -85,7 +92,9 @@ function findBundles(string $fid, string $window, int $max = 4): array {
                 'subjectsLabel' => $s['desk']['subjectsLabel'], 'slotIndex' => $s['slotIndex'], 'slotTime' => slotTime($s['slotIndex'])];
         }
         $last = $out[count($out) - 1];
-        return ['bundleId' => $window . '-' . $out[0]['slotIndex'], 'startTime' => $out[0]['slotTime'], 'endTime' => slotEndTime($last['slotIndex']), 'totalDesks' => count($out), 'steps' => $out];
+        $n = $opened($steps);
+        return ['bundleId' => $window . '-' . $out[0]['slotIndex'], 'startTime' => $out[0]['slotTime'], 'endTime' => slotEndTime($last['slotIndex']), 'totalDesks' => count($out), 'steps' => $out,
+            'justOpened' => $n > 0, 'openedCount' => $n];
     }, $picks);
 }
 
@@ -153,5 +162,8 @@ function lockBundle(string $fid, $steps): array {
         if (isUniqueError($e)) throw new AppError(409, 'SLOT_TAKEN', 'One or more slots were just booked by another parent. Showing fresh plans.');
         throw $e;
     }
+    $kept = [];
+    foreach ($steps as $s) $kept[$s['teacherId'] . '|' . $s['slotIndex']] = true;
+    recordFreed('change', $fid, array_values(array_filter($released, fn($r) => !isset($kept[$r['teacherId'] . '|' . $r['slotIndex']]))));
     return bookingViews('WHERE b.family_id = ? ORDER BY b.sequence_order', [$fid]);
 }

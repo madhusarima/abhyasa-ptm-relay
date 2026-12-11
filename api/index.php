@@ -8,6 +8,7 @@ require_once __DIR__ . '/../core/bundles.php';
 require_once __DIR__ . '/../core/relay.php';
 require_once __DIR__ . '/../core/views.php';
 require_once __DIR__ . '/../core/import.php';
+require_once __DIR__ . '/../core/events.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -86,6 +87,18 @@ try {
         send(['bookings' => lockBundle($a['familyId'], body()['steps'] ?? null), 'serverNowMs' => nowMs()], 201);
     }
 
+    if ($method === 'POST' && $path === '/bookings/cancel') {
+        $a = requireRole('parent');
+        send(cancelPlan($a['familyId']) + ['serverNowMs' => nowMs()]);
+    }
+
+    // ---- notice board: every signed-in screen asks this every few seconds ----
+    if ($method === 'GET' && $path === '/events') {
+        $a = requireRole('parent', 'teacher', 'admin');
+        $since = isset($_GET['since']) && ctype_digit((string) $_GET['since']) ? (int) $_GET['since'] : null;
+        send(eventsSince($since, $a['role'] === 'parent' ? $a['familyId'] : null) + ['serverNowMs' => nowMs()]);
+    }
+
     // ---- teacher ----
     if ($method === 'GET' && $path === '/teacher/queue') { $a = requireRole('teacher'); send(teacherQueue($a['teacherId'])); }
     if ($method === 'POST' && $path === '/teacher/pause') {
@@ -114,6 +127,8 @@ try {
         if (($b['confirm'] ?? '') !== 'RESET') throw new AppError(400, 'CONFIRM_NEEDED', 'Type RESET to confirm.');
         tx(function () use ($b) {
             q('DELETE FROM bookings');
+            ensureEvents();
+            q('DELETE FROM events');
             if (($b['scope'] ?? '') === 'all') { q('DELETE FROM students'); q('DELETE FROM families'); }
         });
         send(['ok' => true]);
