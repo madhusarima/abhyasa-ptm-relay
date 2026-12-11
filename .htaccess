@@ -1,0 +1,27 @@
+Options -Indexes
+DirectoryIndex index.html index.php
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Keep the sign-in header available to PHP
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+# Never serve the settings or code folders
+RewriteRule ^core(/|$) - [F,L]
+RewriteRule ^(\.git|\.github) - [F,L]
+# Everything under /api goes to the PHP front door
+RewriteRule ^api(/|$) api/index.php [L,QSA]
+# Real files and folders (assets, install) are served as they are
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+# Any other address opens the app (pages like /book and /pass)
+RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options "nosniff"
+Header always set Referrer-Policy "same-origin"
+<FilesMatch "\.html$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>
