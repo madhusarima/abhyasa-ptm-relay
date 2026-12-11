@@ -11,6 +11,7 @@ require_once __DIR__ . '/../core/import.php';
 require_once __DIR__ . '/../core/events.php';
 require_once __DIR__ . '/../core/settings.php';
 require_once __DIR__ . '/../core/gate.php';
+require_once __DIR__ . '/../core/staff.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -35,6 +36,7 @@ try {
     $path = '/' . trim(preg_replace('#^.*?/api#', '', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? ''), '/');
     $c = cfg();
     $dur = (int) ($c['durationSec'] ?? 300);
+    ensureSettings();   // create it here, never inside a transaction (MySQL commits on CREATE)
 
     if ($method === 'GET' && $path === '/health') { scalar('SELECT 1'); send(['ok' => true]); }
     if ($method === 'GET' && $path === '/config') {
@@ -42,7 +44,7 @@ try {
             'windows' => ['MORNING' => '09:00 AM to 12:00 PM', 'AFTERNOON' => '01:00 PM to 03:00 PM'], 'serverNowMs' => nowMs()]);
     }
     if ($method === 'GET' && $path === '/teachers/public') {
-        send(['teachers' => rows('SELECT id, name, desk_label AS deskLabel FROM teachers ORDER BY id')]);
+        send(['teachers' => array_values(array_filter(rows('SELECT id, name, desk_label AS deskLabel FROM teachers ORDER BY id'), fn($t) => !in_array($t['id'], onLeaveIds(), true)))]);
     }
 
     // ---- sign in ----
@@ -148,6 +150,15 @@ try {
     if ($method === 'POST' && $path === '/admin/event-date') {
         requireRole('admin');
         send(['eventDate' => setEventDate(body()['eventDate'] ?? null)]);
+    }
+    if ($method === 'POST' && $path === '/admin/teacher-leave') {
+        requireRole('admin');
+        $b = body();
+        send(setLeave((string) ($b['teacherId'] ?? ''), !empty($b['onLeave'])));
+    }
+    if ($method === 'POST' && $path === '/admin/teachers') {
+        requireRole('admin');
+        send(addTeacher(body()), 201);
     }
     if ($method === 'POST' && $path === '/admin/gate-setting') {
         requireRole('admin');

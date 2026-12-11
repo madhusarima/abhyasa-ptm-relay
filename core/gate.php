@@ -31,12 +31,23 @@ function gateChildren(string $fid): array {
         rows('SELECT id, student_name AS name, grade FROM students WHERE family_id = ? ORDER BY id', [$fid]));
 }
 
+// The student code (e.g. 101). If a 6-digit parent PIN is typed instead, accept it when it points to one family.
+function findStudentForGate(string $code): array {
+    $s = row('SELECT id, family_id FROM students WHERE UPPER(id) = UPPER(?)', [$code]);
+    if ($s) return $s;
+    if (preg_match('/^\d{6}$/', $code)) {
+        $hits = rows('SELECT id, family_id FROM students WHERE login_pin = ? ORDER BY id', [$code]);
+        if (count(array_unique(array_column($hits, 'family_id'))) === 1) return $hits[0];
+        if ($hits) throw new AppError(409, 'CODE_NEEDED', 'More than one family has this PIN. Please type the student code number instead (the short number, for example 101).');
+    }
+    throw new AppError(404, 'UNKNOWN_CODE', "No student has the code $code. Type the student code number (the short number from the student list, for example 101), not the parent PIN.");
+}
+
 function gateCheckin(string $code, bool $reflection = true, ?int $now = null): array {
     ensureGate();
     $code = trim($code);
     if ($code === '') throw new AppError(400, 'NO_CODE', 'Type the student code number.');
-    $s = row('SELECT id, family_id FROM students WHERE UPPER(id) = UPPER(?)', [$code]);
-    if (!$s) throw new AppError(404, 'UNKNOWN_CODE', "No student has the code $code. Check the number and try again.");
+    $s = findStudentForGate($code);
     $fid = $s['family_id'];
     $fam = row('SELECT parent_name AS parentName FROM families WHERE id = ?', [$fid]);
     $a = row('SELECT at_ms, reflection FROM arrivals WHERE family_id = ?', [$fid]);
@@ -53,8 +64,7 @@ function gateCheckin(string $code, bool $reflection = true, ?int $now = null): a
 
 function gateUndo(string $code): array {
     ensureGate();
-    $s = row('SELECT family_id FROM students WHERE UPPER(id) = UPPER(?)', [trim($code)]);
-    if (!$s) throw new AppError(404, 'UNKNOWN_CODE', 'No student has that code.');
+    $s = findStudentForGate(trim($code));
     if (scalar("SELECT COUNT(*) FROM bookings WHERE family_id = ? AND status <> 'PENDING'", [$s['family_id']]) > 0) {
         throw new AppError(409, 'MEETING_STARTED', 'A meeting has already started for this family, so the registration stays.');
     }
