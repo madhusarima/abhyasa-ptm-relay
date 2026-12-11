@@ -158,6 +158,11 @@ try {
         $b = body();
         send(setLeave((string) ($b['teacherId'] ?? ''), !empty($b['onLeave'])));
     }
+    if ($method === 'POST' && $path === '/admin/teacher-rename') {
+        requireRole('admin');
+        $b = body();
+        send(renameDesk((string) ($b['teacherId'] ?? ''), (string) ($b['name'] ?? ''), (string) ($b['subject'] ?? '')));
+    }
     if ($method === 'POST' && $path === '/admin/teachers') {
         requireRole('admin');
         send(addTeacher(body()), 201);
