@@ -12,7 +12,7 @@ export function loadConfig(env = process.env) {
     databasePath: env.DATABASE_PATH || './server/data/abhyasa_ptm_2026.db',
     sessionSecret: need('SESSION_SECRET'),
     adminPin: need('ADMIN_MASTER_PIN'),
-    eventDate: env.EVENT_DATE || '2026-11-12',
+    eventDate: env.EVENT_DATE || '2026-12-12',
     slotDurationSec: Number(env.SLOT_DURATION_SECONDS || 300),
     changeoverSec: Number(env.CHANGEOVER_SECONDS || 60),
     trustProxy: env.TRUST_PROXY === '1',

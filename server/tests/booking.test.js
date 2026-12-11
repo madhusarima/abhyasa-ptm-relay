@@ -117,7 +117,7 @@ describe('live relay', () => {
       expect(familyPass(db, 'FAM-9000000001', cfg).gatePassId).toBeNull();
       relay.startMeeting(db, b.id, b.teacherId, (t += 1000));
       relay.completeMeeting(db, b.id, b.teacherId, (t += 1000));
-      if (i === bookings.length - 1) expect(familyPass(db, 'FAM-9000000001', cfg).gatePassId).toBe('PASS-AV-20261112-9000000001');
+      if (i === bookings.length - 1) expect(familyPass(db, 'FAM-9000000001', cfg).gatePassId).toBe('PASS-AV-20261212-9000000001');
     }
   });
 });

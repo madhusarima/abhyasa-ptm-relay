@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useLang, type Lang } from './i18n';
 
 // The meeting date lives on the server so the office can change it. Until it loads, the planned date is shown.
-let iso = '2026-11-12';
+let iso = '2026-12-12';
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 

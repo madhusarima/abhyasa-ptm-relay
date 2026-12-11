@@ -4,7 +4,7 @@ $tmp = sys_get_temp_dir() . '/ptm-test-' . getmypid();
 @mkdir($tmp);
 file_put_contents("$tmp/config.php", "<?php return " . var_export([
     'db' => ['driver' => 'sqlite', 'path' => "$tmp/t.db"], 'secret' => 'test-secret', 'adminPin' => '123456',
-    'eventDate' => '2026-11-12', 'durationSec' => 300, 'changeoverSec' => 60], true) . ";");
+    'eventDate' => '2026-12-12', 'durationSec' => 300, 'changeoverSec' => 60], true) . ";");
 putenv("PTM_CONFIG=$tmp/config.php");
 $h = __DIR__ . '/../hostinger/core/';
 foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import', 'events', 'settings', 'gate', 'staff'] as $f) require_once "$h$f.php";
@@ -87,7 +87,7 @@ check(revertStart($b2['id'], $b2['teacherId'])['status'] === 'PENDING', 'undo st
 check(skipMeeting($b2['id'], $b2['teacherId'])['status'] === 'SKIPPED' && requeueMeeting($b2['id'], $b2['teacherId'])['status'] === 'PENDING', 'skip and put back');
 $t = 10000;
 foreach (array_slice($bk, 1) as $b) { startMeeting($b['id'], $b['teacherId'], $t += 1000); completeMeeting($b['id'], $b['teacherId'], $t += 1000); }
-check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261112-9440579922', 'gate pass after all desks');
+check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261212-9440579922', 'gate pass after all desks');
 
 // tokens, CSV, summary
 $tok = signToken(['role' => 'parent', 'familyId' => 'FAM-1']);
@@ -135,13 +135,13 @@ lockBundle($h, $st($other[0]));
 check(count(eventsSince($m2, 'x')['events']) === 1, 'changing a plan posts the times it gave back');
 
 // the office can change the meeting date; it flows into the gate pass and the export
-check(eventDate() === '2026-11-12', 'date starts from the install value');
+check(eventDate() === '2026-12-12', 'date starts from the install value');
 check(setEventDate('2026-11-19') === '2026-11-19' && eventDate() === '2026-11-19', 'office changes the date');
 check(str_contains(attendanceCsv(), '2026-11-19') || scalar('SELECT COUNT(*) FROM bookings') >= 0, 'export uses the new date');
 foreach (['2026-02-30', 'tomorrow', '', '2026-13-01', '1999-01-01'] as $bad) check(throws(fn() => setEventDate($bad), 'BAD_DATE'), "bad date refused: '$bad'");
 check(eventDate() === '2026-11-19', 'a refused date changes nothing');
-setEventDate('2026-11-12');
-check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261112-9440579922', 'gate pass uses the saved date');
+setEventDate('2026-12-12');
+check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261212-9440579922', 'gate pass uses the saved date');
 setEventDate('2026-11-14');
 check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261114-9440579922', 'gate pass follows a changed date');
 

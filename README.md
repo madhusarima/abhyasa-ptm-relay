@@ -1,6 +1,6 @@
 # Abhyasa Vidyalayam PTM Relay
 
-Slot booking and live meeting relay for the PTM on Thursday 12 November 2026.
+Slot booking and live meeting relay for the PTM on Saturday 12 December 2026.
 Parents pick one zero-wait route through all their children's teachers; teachers tap **Start meeting** to run a shared 5:00 timer; the office watches all 16 desks.
 
 ## Two ways to run it
