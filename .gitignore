@@ -5,3 +5,5 @@ server/data/*.db*
 .hallmark/
 hostinger/core/config.php
 hostinger/core/installed.lock
+hostinger/core/pending-import.*
+hostinger/core/import-result.txt
