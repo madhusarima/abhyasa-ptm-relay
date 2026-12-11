@@ -147,7 +147,7 @@ export function createApp(db, cfg) {
     res.json({ ok: true });
   }));
   app.get('/api/admin/export-csv', admin, wrap((_req, res) => {
-    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="Abhyasa_Vidyalayam_PTM_10Nov2026_Attendance.csv"' });
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="Abhyasa_Vidyalayam_PTM_12Nov2026_Attendance.csv"' });
     res.send('﻿' + attendanceCsv(db, cfg));
   }));
 

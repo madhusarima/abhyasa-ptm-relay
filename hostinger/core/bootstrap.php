@@ -13,6 +13,7 @@ function cfg(): array {
         $f = getenv('PTM_CONFIG') ?: __DIR__ . '/config.php';
         if (!is_file($f)) throw new AppError(503, 'NOT_INSTALLED', 'The app is not installed yet. Open /install/ first.');
         $c = require $f;
+        if (is_file(__DIR__ . '/event.php')) $c = array_merge($c, require __DIR__ . '/event.php');
     }
     return $c;
 }

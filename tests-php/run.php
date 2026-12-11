@@ -4,7 +4,7 @@ $tmp = sys_get_temp_dir() . '/ptm-test-' . getmypid();
 @mkdir($tmp);
 file_put_contents("$tmp/config.php", "<?php return " . var_export([
     'db' => ['driver' => 'sqlite', 'path' => "$tmp/t.db"], 'secret' => 'test-secret', 'adminPin' => '123456',
-    'eventDate' => '2026-11-10', 'durationSec' => 300, 'changeoverSec' => 60], true) . ";");
+    'eventDate' => '2026-11-12', 'durationSec' => 300, 'changeoverSec' => 60], true) . ";");
 putenv("PTM_CONFIG=$tmp/config.php");
 $h = __DIR__ . '/../hostinger/core/';
 foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import'] as $f) require_once "$h$f.php";
@@ -86,7 +86,7 @@ check(revertStart($b2['id'], $b2['teacherId'])['status'] === 'PENDING', 'undo st
 check(skipMeeting($b2['id'], $b2['teacherId'])['status'] === 'SKIPPED' && requeueMeeting($b2['id'], $b2['teacherId'])['status'] === 'PENDING', 'skip and put back');
 $t = 10000;
 foreach (array_slice($bk, 1) as $b) { startMeeting($b['id'], $b['teacherId'], $t += 1000); completeMeeting($b['id'], $b['teacherId'], $t += 1000); }
-check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261110-9440579922', 'gate pass after all desks');
+check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261112-9440579922', 'gate pass after all desks');
 
 // tokens, CSV, summary
 $tok = signToken(['role' => 'parent', 'familyId' => 'FAM-1']);

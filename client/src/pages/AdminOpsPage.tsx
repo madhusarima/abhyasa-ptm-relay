@@ -21,7 +21,7 @@ export default function AdminOpsPage() {
   }
   async function exportCsv() {
     setMsg('');
-    try { await api.download('/api/admin/export-csv', 'Abhyasa_Vidyalayam_PTM_10Nov2026_Attendance.csv'); }
+    try { await api.download('/api/admin/export-csv', 'Abhyasa_Vidyalayam_PTM_12Nov2026_Attendance.csv'); }
     catch (e) { setMsg((e as ApiError).message); }
   }
 

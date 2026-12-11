@@ -121,7 +121,7 @@ try {
     if ($method === 'GET' && $path === '/admin/export-csv') {
         requireRole('admin');
         header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="Abhyasa_Vidyalayam_PTM_10Nov2026_Attendance.csv"');
+        header('Content-Disposition: attachment; filename="Abhyasa_Vidyalayam_PTM_12Nov2026_Attendance.csv"');
         echo attendanceCsv();
         exit;
     }
