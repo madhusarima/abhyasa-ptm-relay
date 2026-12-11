@@ -9,6 +9,7 @@ require_once __DIR__ . '/../core/relay.php';
 require_once __DIR__ . '/../core/views.php';
 require_once __DIR__ . '/../core/import.php';
 require_once __DIR__ . '/../core/events.php';
+require_once __DIR__ . '/../core/settings.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -36,7 +37,7 @@ try {
 
     if ($method === 'GET' && $path === '/health') { scalar('SELECT 1'); send(['ok' => true]); }
     if ($method === 'GET' && $path === '/config') {
-        send(['eventDate' => $c['eventDate'], 'durationSec' => $dur, 'slotMinutes' => 6,
+        send(['eventDate' => eventDate(), 'durationSec' => $dur, 'slotMinutes' => 6,
             'windows' => ['MORNING' => '09:00 AM to 12:00 PM', 'AFTERNOON' => '01:00 PM to 03:00 PM'], 'serverNowMs' => nowMs()]);
     }
     if ($method === 'GET' && $path === '/teachers/public') {
@@ -121,6 +122,10 @@ try {
         if ($raw === false || $raw === '') throw new AppError(400, 'BAD_FILE', 'Send the roster as a CSV file.');
         send(importStudents($raw));
     }
+    if ($method === 'POST' && $path === '/admin/event-date') {
+        requireRole('admin');
+        send(['eventDate' => setEventDate(body()['eventDate'] ?? null)]);
+    }
     if ($method === 'POST' && $path === '/admin/reset') {
         requireRole('admin');
         $b = body();
@@ -136,7 +141,7 @@ try {
     if ($method === 'GET' && $path === '/admin/export-csv') {
         requireRole('admin');
         header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="Abhyasa_Vidyalayam_PTM_12Nov2026_Attendance.csv"');
+        header('Content-Disposition: attachment; filename="Abhyasa_Vidyalayam_PTM_' . eventDate() . '_Attendance.csv"');
         echo attendanceCsv();
         exit;
     }
