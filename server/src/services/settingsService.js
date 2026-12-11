@@ -13,3 +13,6 @@ export function setEventDate(db, raw) {
   db.prepare("INSERT INTO settings (k, v) VALUES ('eventDate', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").run(d);
   return d;
 }
+
+export const getSetting = (db, k) => db.prepare('SELECT v FROM settings WHERE k = ?').get(k)?.v ?? null;
+export const putSetting = (db, k, v) => db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').run(k, String(v));

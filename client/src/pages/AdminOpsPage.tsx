@@ -38,6 +38,12 @@ export default function AdminOpsPage() {
     } catch (e) { setMsg((e as ApiError).message); }
   }
 
+  async function setGate(required: boolean) {
+    setMsg('');
+    try { await api.post('/api/admin/gate-setting', { required }); await reload(); }
+    catch (e) { setMsg((e as ApiError).message); }
+  }
+
   async function reset(scope: 'bookings' | 'all') {
     const word = window.prompt(scope === 'all' ? 'This deletes ALL students and bookings. Type RESET to confirm.' : 'This deletes all bookings and attendance (students stay). Type RESET to confirm.');
     if (word !== 'RESET') return;
@@ -72,6 +78,14 @@ export default function AdminOpsPage() {
         </div>
         <div className="btnrow"><button type="button" className="btn btn--primary" disabled={!pick || pick === date.iso} onClick={() => void saveDate()}>Save the date</button></div>
         {dateMsg && <p className="notice notice--ok" role="status">{dateMsg}</p>}
+      </section>
+
+      <section className="stack" aria-labelledby="gt">
+        <h2 id="gt">Welcome desk</h2>
+        <p><strong>{data.gate.arrived}</strong> of {n.families} families have registered at the Welcome desk. Open the “Who has arrived” tab to see the list. Only the Welcome desk can register families.</p>
+        <p>Welcome desk PIN: <strong className="figure">{showPins ? data.gate.pin : '••••'}</strong> (use “Show PINs” below to reveal it).</p>
+        <p>{data.gate.required ? 'Teachers can start a meeting only after the family has registered.' : 'Gate check is OFF. Teachers can start meetings without registration.'}</p>
+        <div className="btnrow"><button type="button" className="btn btn--ghost btn--sm" onClick={() => void setGate(!data.gate.required)}>{data.gate.required ? 'Switch gate check off' : 'Switch gate check on'}</button></div>
       </section>
 
       <section className="stack" aria-labelledby="imp">
@@ -112,7 +126,7 @@ export default function AdminOpsPage() {
 
       <section className="stack" aria-labelledby="rst">
         <h2 id="rst">Clear test data</h2>
-        <p>Use after your practice run, before loading the real student list.</p>
+        <p>Use after your practice run, before loading the real student list. Bookings and Welcome desk registrations are both cleared.</p>
         <div className="btnrow">
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => void reset('bookings')}>Clear bookings only</button>
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => void reset('all')}>Clear students and bookings</button>

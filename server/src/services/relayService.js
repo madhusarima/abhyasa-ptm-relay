@@ -1,5 +1,6 @@
 import { AppError } from '../errors.js';
 import { bookingViews } from './bookingService.js';
+import { gateRequired, hasArrived } from './gateService.js';
 
 const one = (db, id) => bookingViews(db, 'WHERE b.id = ?', id)[0];
 
@@ -18,6 +19,9 @@ export function startMeeting(db, id, teacherId, now = Date.now()) {
   return db.transaction(() => {
     const b = load(db, id, teacherId);
     need(b, 'PENDING', 'Cannot start');
+    if (gateRequired(db) && !hasArrived(db, b.familyId)) {
+      throw new AppError(409, 'NOT_REGISTERED', 'This family has not registered at the welcome desk yet. Please ask them to register there first.');
+    }
     if (db.prepare('SELECT is_paused FROM teachers WHERE id = ?').get(teacherId).is_paused) {
       throw new AppError(409, 'DESK_PAUSED', 'Resume your desk before starting a meeting.');
     }

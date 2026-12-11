@@ -8,6 +8,8 @@ import ExitGatePass from '../components/ExitGatePass';
 import CancelPlan from '../components/CancelPlan';
 import type { Booking, Pass } from '../types';
 
+import { clock } from '../lib/time';
+
 const EVENTS = ['relay:updated', 'queue:shifted', 'teacher:paused'];
 
 export default function ParentPassPage() {
@@ -35,6 +37,9 @@ export default function ParentPassPage() {
   return (
     <div className="stack stack--lg">
       <h1>{t('passTitle')}</h1>
+
+      {data.gate.required && !data.gate.arrived && !data.gatePassId && <p className="notice notice--warn" role="status"><strong>{t('gateFirst')}</strong></p>}
+      {data.gate.arrived && data.gate.atMs && !data.gatePassId && <p className="notice notice--ok" role="status">{t('gateDone', { t: clock(data.gate.atMs) })}</p>}
 
       {data.gatePassId ? (
         <ExitGatePass pass={data} />

@@ -38,7 +38,9 @@ export default function TeacherDeskPage() {
   if (error || !data) return <ErrorBox message={error?.message ?? ''} onRetry={reload} />;
   const { teacher, queue, counts } = data;
   const waiting = queue.filter((q) => q.status === 'PENDING');
-  const nextUp = waiting.find((q) => !q.busyAt) ?? waiting[0] ?? null;
+  const gateOn = data.gateRequired;
+  const nextUp = waiting.find((q) => !q.busyAt && (!gateOn || q.arrived)) ?? waiting.find((q) => !q.busyAt) ?? waiting[0] ?? null;
+  const blocked = (q: QueueItem) => gateOn && !q.arrived;
 
   return (
     <div className="stack stack--lg">
@@ -81,7 +83,8 @@ export default function TeacherDeskPage() {
           <p className="status__where">{nextUp.parentName}</p>
           <p>{nextUp.studentName}, {nextUp.grade}, {nextUp.subjectsLabel}</p>
           <p className="status__line"><Ready q={nextUp} /></p>
-          <button type="button" className="btn btn--primary btn--big" disabled={busy || teacher.isPaused || !!nextUp.busyAt} onClick={() => act(nextUp.id, 'start')}>Start meeting</button>
+          <button type="button" className="btn btn--primary btn--big" disabled={busy || teacher.isPaused || !!nextUp.busyAt || blocked(nextUp)} onClick={() => act(nextUp.id, 'start')}>Start meeting</button>
+          {blocked(nextUp) && <p className="notice notice--warn" role="status"><strong>Not registered at the Welcome desk yet.</strong> Ask the parent to register there first, then come back.</p>}
         </section>
       ) : (
         <section className="status"><p>No one is waiting at your desk.</p></section>
@@ -102,7 +105,7 @@ export default function TeacherDeskPage() {
                 {q.status === 'SKIPPED' && <span className="badge badge--skip">Skipped</span>}
                 {q.status === 'PENDING' && !active && (
                   <>
-                    <button type="button" className="btn btn--ghost btn--sm" disabled={busy || teacher.isPaused || !!q.busyAt} onClick={() => act(q.id, 'start')}>Start</button>
+                    <button type="button" className="btn btn--ghost btn--sm" disabled={busy || teacher.isPaused || !!q.busyAt || blocked(q)} onClick={() => act(q.id, 'start')}>Start</button>
                     <button type="button" className="btn btn--ghost btn--sm" disabled={busy} onClick={() => act(q.id, 'skip')}>Skip</button>
                   </>
                 )}
@@ -117,7 +120,7 @@ export default function TeacherDeskPage() {
 }
 
 function Ready({ q }: { q: QueueItem }) {
-  return q.busyAt
-    ? <span className="badge badge--busy">Busy at {q.busyAt.teacherName} ({q.busyAt.deskLabel})</span>
-    : <span className="badge badge--ready">Ready outside</span>;
+  if (q.busyAt) return <span className="badge badge--busy">Busy at {q.busyAt.teacherName} ({q.busyAt.deskLabel})</span>;
+  if (!q.arrived) return <span className="badge badge--skip">Not at Welcome desk</span>;
+  return <><span className="badge badge--ready">Registered, ready</span>{q.reflection && <span className="badge badge--done">Reflection slip given</span>}</>;
 }

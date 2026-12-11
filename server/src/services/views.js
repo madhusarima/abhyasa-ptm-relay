@@ -3,6 +3,7 @@ import { bookingViews } from './bookingService.js';
 import { familyNeeds } from './bundleEngine.js';
 import { slotTime, slotStartMinutes } from '../domain/slots.js';
 import { toCsv } from './csv.js';
+import { familyGate, gateRequired, welcomePin } from './gateService.js';
 
 const withTime = (b) => ({ ...b, slotTime: slotTime(b.slotIndex) });
 export const remainingSec = (b, now, durSec) => (b.startedAtMs ? Math.max(0, Math.ceil((b.startedAtMs + durSec * 1000 - now) / 1000)) : durSec);
@@ -41,6 +42,7 @@ export function familyPass(db, familyId, cfg, now = Date.now()) {
     gatePassId: done ? `PASS-AV-${getEventDate(db, cfg).replaceAll('-', '')}-${familyId.replace('FAM-', '')}` : null,
     durationSec: cfg.slotDurationSec,
     serverNowMs: now,
+    gate: familyGate(db, familyId),
   };
 }
 
@@ -49,6 +51,7 @@ export function teacherQueue(db, teacherId, cfg, now = Date.now()) {
   const rows = bookingViews(db, 'WHERE b.teacher_id = ? ORDER BY b.slot_index', teacherId).map(withTime);
   const parent = db.prepare('SELECT parent_name AS parentName FROM families WHERE id = ?');
   const progress = db.prepare("SELECT COUNT(*) AS total, SUM(status='ATTENDED') AS attended FROM bookings WHERE family_id = ?");
+  const arr = new Map(db.prepare('SELECT family_id, reflection FROM arrivals').all().map((r) => [r.family_id, r.reflection === 1]));
   const queue = rows.map((b) => {
     const elsewhere = bookingViews(db, "WHERE b.family_id = ? AND b.status = 'IN_PROGRESS' AND b.teacher_id != ?", b.familyId, teacherId)[0];
     const p = progress.get(b.familyId);
@@ -57,6 +60,8 @@ export function teacherQueue(db, teacherId, cfg, now = Date.now()) {
       parentName: parent.get(b.familyId)?.parentName ?? '',
       busyAt: elsewhere ? { teacherName: elsewhere.teacherName, deskLabel: elsewhere.deskLabel } : null,
       familyProgress: { attended: p.attended ?? 0, total: p.total },
+      arrived: arr.has(b.familyId),
+      reflection: arr.get(b.familyId) ?? false,
     };
   });
   return {
@@ -71,6 +76,7 @@ export function teacherQueue(db, teacherId, cfg, now = Date.now()) {
     },
     durationSec: cfg.slotDurationSec,
     serverNowMs: now,
+    gateRequired: gateRequired(db),
   };
 }
 
@@ -90,16 +96,18 @@ export function adminSummary(db, cfg, now = Date.now()) {
       pending: by.PENDING ?? 0, inProgress: by.IN_PROGRESS ?? 0, attended: by.ATTENDED ?? 0, skipped: by.SKIPPED ?? 0,
     },
     teachers: teachers.map((t) => ({ ...t, isPaused: !!t.isPaused, slots: grid[t.id] })),
+    gate: { pin: welcomePin(db), required: gateRequired(db), arrived: n('SELECT COUNT(*) AS n FROM arrivals') },
     serverNowMs: now,
   };
 }
 
 export function attendanceCsv(db, cfg) {
   const iso = (ms) => (ms ? new Date(ms).toISOString() : '');
+  const arrAt = new Map(db.prepare('SELECT family_id, at_ms FROM arrivals').all().map((a) => [a.family_id, a.at_ms]));
   const rows = db
     .prepare(
       `SELECT b.slot_index, t.desk_label, t.name AS teacher, b.subjects_label, s.id AS adm, s.student_name, s.grade,
-              f.parent_name, f.mobile_number, b.status, b.attendance, b.started_at_ms, b.completed_at_ms
+              f.parent_name, f.mobile_number, b.status, b.attendance, b.started_at_ms, b.completed_at_ms, b.family_id
        FROM bookings b JOIN students s ON s.id = b.student_id JOIN teachers t ON t.id = b.teacher_id JOIN families f ON f.id = b.family_id
        ORDER BY b.slot_index, t.id`,
     )
@@ -108,9 +116,10 @@ export function attendanceCsv(db, cfg) {
       getEventDate(db, cfg), slotTime(r.slot_index), r.desk_label, r.teacher, r.subjects_label, r.adm, r.student_name, r.grade,
       r.parent_name, r.mobile_number, r.status, r.attendance, iso(r.started_at_ms), iso(r.completed_at_ms),
       r.started_at_ms && r.completed_at_ms ? Math.round((r.completed_at_ms - r.started_at_ms) / 1000) : '',
+      iso(arrAt.get(r.family_id)),
     ]);
   return toCsv(
-    ['Date', 'Slot time', 'Desk', 'Teacher', 'Subjects', 'Admission no', 'Student', 'Grade', 'Parent', 'Mobile', 'Status', 'Attendance', 'Started at', 'Completed at', 'Seconds'],
+    ['Date', 'Slot time', 'Desk', 'Teacher', 'Subjects', 'Admission no', 'Student', 'Grade', 'Parent', 'Mobile', 'Status', 'Attendance', 'Started at', 'Completed at', 'Seconds', 'Welcome desk arrival'],
     rows,
   );
 }

@@ -9,6 +9,7 @@ const must = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('ok 
 
 (async () => {
   const adminToken = (await (await fetch(`${BASE}/api/auth/admin-login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ adminPin: ADMIN_PIN }) })).json()).token;
+  await fetch(`${BASE}/api/admin/gate-setting`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${adminToken}` }, body: JSON.stringify({ required: false }) });
   const sum = await (await fetch(`${BASE}/api/admin/matrix`, { headers: { authorization: `Bearer ${adminToken}` } })).json();
   const pins = Object.fromEntries(sum.teachers.map((t) => [t.id, t.deskPin]));
 

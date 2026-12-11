@@ -281,3 +281,8 @@ select.input { padding-right: var(--space-sm); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: none; } }
 @keyframes toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @media (max-width: 40rem) { html { -webkit-text-size-adjust: 100%; } }
+
+/* Welcome desk: a plain checkbox row with a big tap target */
+.check { display: flex; align-items: center; gap: var(--space-sm); min-height: var(--control-h); font-size: var(--text-md); cursor: pointer; }
+.check input { width: 1.75rem; height: 1.75rem; accent-color: var(--color-ink); flex: none; }
+.check input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }

@@ -9,6 +9,7 @@ import ParentBookPage from './pages/ParentBookPage';
 import ParentPassPage from './pages/ParentPassPage';
 import TeacherDeskPage from './pages/TeacherDeskPage';
 import AdminOpsPage from './pages/AdminOpsPage';
+import GatePage from './pages/GatePage';
 
 let cached: { raw: string | null; value: Session | null } = { raw: null, value: null };
 const snapSession = () => {
@@ -22,7 +23,7 @@ const subSession = (cb: () => void) => {
   return () => { window.removeEventListener('av-session', cb); window.removeEventListener('storage', cb); };
 };
 
-const HOME = { parent: '/pass', teacher: '/desk', admin: '/admin' } as const;
+const HOME = { parent: '/pass', teacher: '/desk', admin: '/admin', welcome: '/gate' } as const;
 
 export default function App() {
   const session = useSyncExternalStore(subSession, snapSession);
@@ -33,7 +34,7 @@ export default function App() {
   useEffect(() => { void loadConfig(); }, []);
   useEffect(() => { document.title = `Abhyasa Vidyalayam PTM, ${date.label}`; }, [date.label]);
 
-  const allowed = session?.role === 'parent' ? ['/book', '/pass'] : session ? [HOME[session.role]] : ['/'];
+  const allowed = session?.role === 'parent' ? ['/book', '/pass'] : session?.role === 'teacher' || session?.role === 'admin' ? [HOME[session.role], '/gate'] : session ? [HOME[session.role]] : ['/'];
   const ok = allowed.includes(path);
   useEffect(() => { if (!ok) navigate(session ? (session.role === 'parent' && path === '/' ? '/pass' : HOME[session.role]) : '/', true); }, [ok, session, path]);
   if (!ok) return null;
@@ -46,6 +47,9 @@ export default function App() {
       </Shell>
     );
   }
-  if (session.role === 'teacher') return <Shell><TeacherDeskPage /></Shell>;
-  return <Shell wide><AdminOpsPage /></Shell>;
+  if (session.role === 'welcome') return <Shell><GatePage role="welcome" /></Shell>;
+  if (session.role === 'teacher') {
+    return <Shell tabs={[{ to: '/desk', label: 'My desk' }, { to: '/gate', label: 'Who has arrived' }]}>{path === '/gate' ? <GatePage role="teacher" /> : <TeacherDeskPage />}</Shell>;
+  }
+  return <Shell wide tabs={[{ to: '/admin', label: 'Office' }, { to: '/gate', label: 'Who has arrived' }]}>{path === '/gate' ? <GatePage role="admin" /> : <AdminOpsPage />}</Shell>;
 }

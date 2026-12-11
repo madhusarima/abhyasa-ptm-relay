@@ -29,3 +29,16 @@ function setEventDate($raw): string {
     });
     return $d;
 }
+
+function getSetting(string $k): ?string {
+    ensureSettings();
+    $r = row('SELECT v FROM settings WHERE k = ?', [$k]);
+    return $r ? $r['v'] : null;
+}
+function putSetting(string $k, string $v): void {
+    ensureSettings();
+    tx(function () use ($k, $v) {
+        q('DELETE FROM settings WHERE k = ?', [$k]);
+        q('INSERT INTO settings (k, v) VALUES (?, ?)', [$k, $v]);
+    });
+}

@@ -7,13 +7,14 @@ file_put_contents("$tmp/config.php", "<?php return " . var_export([
     'eventDate' => '2026-11-12', 'durationSec' => 300, 'changeoverSec' => 60], true) . ";");
 putenv("PTM_CONFIG=$tmp/config.php");
 $h = __DIR__ . '/../hostinger/core/';
-foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import', 'events', 'settings'] as $f) require_once "$h$f.php";
+foreach (['bootstrap', 'domain', 'schema', 'auth', 'bundles', 'relay', 'views', 'import', 'events', 'settings', 'gate'] as $f) require_once "$h$f.php";
 
 $pass = 0; $fail = 0;
 function check(bool $ok, string $what): void { global $pass, $fail; if ($ok) { $pass++; } else { $fail++; echo "FAIL: $what\n"; } }
 function throws(callable $f, string $code = ''): bool { try { $f(); return false; } catch (AppError $e) { return $code === '' || $e->codeName === $code; } }
 
 ensureSchema(); ensureSchema(); // twice: must be safe to repeat
+setGateRequired(false); // the older checks below start meetings without a gate registration
 check(scalar('SELECT COUNT(*) FROM teachers') === 16, '16 teachers');
 foreach (['LKG' => 1, 'UKG' => 1, '1st' => 4, '3rd' => 4, '6th' => 7, '7th' => 6, '8th' => 8, '9th' => 8, '10th' => 8] as $g => $n) check(count(requiredDesks($g)) === $n, "$g needs $n desks");
 $raja = array_values(array_filter(requiredDesks('8th'), fn($d) => $d['teacherName'] === 'RajaShekar'))[0];
@@ -143,6 +144,34 @@ setEventDate('2026-11-12');
 check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261112-9440579922', 'gate pass uses the saved date');
 setEventDate('2026-11-14');
 check(familyPass('FAM-9440579922')['gatePassId'] === 'PASS-AV-20261114-9440579922', 'gate pass follows a changed date');
+
+// ---- welcome desk ----
+$g = 'FAM-9111111105';
+$gcode = row('SELECT id FROM students WHERE family_id = ?', [$g])['id'];
+$gb = row("SELECT id, teacher_id FROM bookings WHERE family_id = ? AND status = 'PENDING' ORDER BY sequence_order", [$g]);
+setGateRequired(true);
+check(gateRequired() === true, 'gate is required once switched on');
+check(throws(fn() => startMeeting($gb['id'], $gb['teacher_id']), 'NOT_REGISTERED'), 'cannot start before the welcome desk registers the family');
+check(familyGate($g)['arrived'] === false && familyGate($g)['required'] === true, 'parent pass shows not arrived');
+check(throws(fn() => gateCheckin('NOPE-0'), 'UNKNOWN_CODE') && throws(fn() => gateCheckin('  '), 'NO_CODE'), 'unknown or empty code refused');
+$r1 = gateCheckin(strtolower($gcode), true);
+check($r1['already'] === false && count($r1['children']) >= 1 && $r1['reflection'] === true, 'check-in by code (any letter case) marks the family');
+check(gateCheckin($gcode, false)['already'] === true && scalar('SELECT COUNT(*) FROM arrivals WHERE family_id = ?', [$g]) === 1, 'second check-in is "already registered", no duplicate');
+check(familyGate($g)['arrived'] === true && familyGate($g)['atMs'] > 0, 'pass shows registered time');
+$tq = teacherQueue($gb['teacher_id']);
+$qi = array_values(array_filter($tq['queue'], fn($x) => $x['familyId'] === $g))[0];
+check($tq['gateRequired'] === true && $qi['arrived'] === true && $qi['reflection'] === true, 'teacher queue shows arrived and reflection slip');
+$full = gateList(true); $cnt = gateList(false);
+check($full['arrived'] >= 1 && count($full['entries']) === $full['arrived'] && $cnt['entries'] === [] && $cnt['arrived'] === $full['arrived'], 'parents get counts only, staff get names');
+check(str_contains(json_encode($cnt), 'parentName') === false, 'no family detail in the parent view');
+check(startMeeting($gb['id'], $gb['teacher_id'])['status'] === 'IN_PROGRESS', 'meeting starts once registered');
+check(throws(fn() => gateUndo($gcode), 'MEETING_STARTED'), 'registration cannot be undone after a meeting began');
+revertStart($gb['id'], $gb['teacher_id']);
+check(gateUndo($gcode)['ok'] === true && familyGate($g)['arrived'] === false, 'undo before any meeting removes the registration');
+setGateRequired(false);
+check(startMeeting($gb['id'], $gb['teacher_id'])['status'] === 'IN_PROGRESS', 'with the gate switched off, meetings start without it');
+check(preg_match('/^\d{4}$/', welcomePin()) === 1 && welcomePin() === welcomePin(), 'welcome PIN is 4 digits and stable');
+check(adminSummary()['gate']['pin'] === welcomePin(), 'office sees the welcome PIN');
 array_map('unlink', glob("$tmp/*")); @rmdir($tmp);
 echo "PHP checks: $pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

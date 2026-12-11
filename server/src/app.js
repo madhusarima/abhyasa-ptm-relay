@@ -12,6 +12,7 @@ import { findBundles } from './services/bundleEngine.js';
 import { lockBundle, bookingViews } from './services/bookingService.js';
 import { cancelPlan, eventsSince } from './services/eventService.js';
 import { getEventDate, setEventDate } from './services/settingsService.js';
+import { gateCheckin, gateUndo, gateList, gateRequired, setGateRequired, welcomePin } from './services/gateService.js';
 import * as relay from './services/relayService.js';
 import { importStudents } from './services/importService.js';
 import { familyOverview, familyPass, teacherQueue, adminSummary, attendanceCsv } from './services/views.js';
@@ -28,6 +29,8 @@ export function createApp(db, cfg) {
   const parent = requireRole(cfg.sessionSecret, 'parent');
   const teacher = requireRole(cfg.sessionSecret, 'teacher');
   const admin = requireRole(cfg.sessionSecret, 'admin');
+  const welcome = requireRole(cfg.sessionSecret, 'welcome');
+  const anyStaffOrParent = requireRole(cfg.sessionSecret, 'parent', 'teacher', 'admin', 'welcome');
 
   app.use((_req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' });
@@ -99,6 +102,11 @@ export function createApp(db, cfg) {
     res.json({ token: signToken({ role: 'admin' }, cfg.sessionSecret, 12 * 3600 * 1000) });
   }));
 
+  app.post('/api/auth/welcome-login', staffLimit, wrap((req, res) => {
+    if (!safeEqual(welcomePin(db), String(req.body?.pin ?? ''))) throw new AppError(401, 'INVALID_PIN', 'Wrong welcome desk PIN.');
+    res.json({ token: signToken({ role: 'welcome' }, cfg.sessionSecret, 12 * 3600 * 1000) });
+  }));
+
   // ---- parent ----
   app.get('/api/family/overview', parent, wrap((req, res) => res.json({ ...familyOverview(db, req.auth.familyId), serverNowMs: Date.now() })));
   app.get('/api/family/pass', parent, wrap((req, res) => res.json(familyPass(db, req.auth.familyId, cfg))));
@@ -130,6 +138,11 @@ export function createApp(db, cfg) {
     res.json({ ...eventsSince(db, since, req.auth.role === 'parent' ? req.auth.familyId : null), serverNowMs: Date.now() });
   }));
 
+  // ---- welcome desk: everyone signed in may look; only the welcome desk may register ----
+  app.get('/api/gate/list', anyStaffOrParent, wrap((req, res) => res.json(gateList(db, req.auth.role !== 'parent'))));
+  app.post('/api/gate/checkin', welcome, wrap((req, res) => res.status(201).json(gateCheckin(db, req.body?.code, req.body?.reflection !== false))));
+  app.post('/api/gate/undo', welcome, wrap((req, res) => res.json(gateUndo(db, req.body?.code))));
+
   // ---- teacher ----
   app.get('/api/teacher/queue', teacher, wrap((req, res) => res.json(teacherQueue(db, req.auth.teacherId, cfg))));
   app.post('/api/teacher/pause', teacher, wrap((req, res) => {
@@ -157,11 +170,13 @@ export function createApp(db, cfg) {
     res.json(result);
   }));
   app.post('/api/admin/event-date', admin, wrap((req, res) => res.json({ eventDate: setEventDate(db, req.body?.eventDate) })));
+  app.post('/api/admin/gate-setting', admin, wrap((req, res) => { setGateRequired(db, !!req.body?.required); res.json({ required: gateRequired(db) }); }));
   app.post('/api/admin/reset', admin, wrap((req, res) => {
     if (req.body?.confirm !== 'RESET') throw new AppError(400, 'CONFIRM_NEEDED', 'Type RESET to confirm.');
     db.transaction(() => {
       db.prepare('DELETE FROM bookings').run();
       db.prepare('DELETE FROM events').run();
+      db.prepare('DELETE FROM arrivals').run();
       if (req.body?.scope === 'all') { db.prepare('DELETE FROM students').run(); db.prepare('DELETE FROM families').run(); }
     })();
     io.to('admin:global').to('parents').emit('matrix:changed', { slots: [], serverNowMs: Date.now() });

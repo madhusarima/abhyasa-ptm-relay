@@ -10,6 +10,7 @@ require_once __DIR__ . '/../core/views.php';
 require_once __DIR__ . '/../core/import.php';
 require_once __DIR__ . '/../core/events.php';
 require_once __DIR__ . '/../core/settings.php';
+require_once __DIR__ . '/../core/gate.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -74,6 +75,13 @@ try {
         send(['token' => signToken(['role' => 'admin'], 43200000)]);
     }
 
+    if ($method === 'POST' && $path === '/auth/welcome-login') {
+        checkLoginLimit(10);
+        ensureGate();
+        if (!safeEq(welcomePin(), body()['pin'] ?? '')) { recordLoginFail(); throw new AppError(401, 'INVALID_PIN', 'Wrong welcome desk PIN.'); }
+        send(['token' => signToken(['role' => 'welcome'], 43200000)]);
+    }
+
     // ---- parent ----
     if ($method === 'GET' && $path === '/family/overview') { $a = requireRole('parent'); send(familyOverview($a['familyId']) + ['serverNowMs' => nowMs()]); }
     if ($method === 'GET' && $path === '/family/pass') { $a = requireRole('parent'); send(familyPass($a['familyId'])); }
@@ -95,9 +103,24 @@ try {
 
     // ---- notice board: every signed-in screen asks this every few seconds ----
     if ($method === 'GET' && $path === '/events') {
-        $a = requireRole('parent', 'teacher', 'admin');
+        $a = requireRole('parent', 'teacher', 'admin', 'welcome');
         $since = isset($_GET['since']) && ctype_digit((string) $_GET['since']) ? (int) $_GET['since'] : null;
         send(eventsSince($since, $a['role'] === 'parent' ? $a['familyId'] : null) + ['serverNowMs' => nowMs()]);
+    }
+
+    // ---- welcome desk: everyone signed in may look; only the welcome desk may register ----
+    if ($method === 'GET' && $path === '/gate/list') {
+        $a = requireRole('parent', 'teacher', 'admin', 'welcome');
+        send(gateList($a['role'] !== 'parent'));
+    }
+    if ($method === 'POST' && $path === '/gate/checkin') {
+        requireRole('welcome');
+        $b = body();
+        send(gateCheckin((string) ($b['code'] ?? ''), ($b['reflection'] ?? true) !== false), 201);
+    }
+    if ($method === 'POST' && $path === '/gate/undo') {
+        requireRole('welcome');
+        send(gateUndo((string) (body()['code'] ?? '')));
     }
 
     // ---- teacher ----
@@ -126,14 +149,20 @@ try {
         requireRole('admin');
         send(['eventDate' => setEventDate(body()['eventDate'] ?? null)]);
     }
+    if ($method === 'POST' && $path === '/admin/gate-setting') {
+        requireRole('admin');
+        setGateRequired(!empty(body()['required']));
+        send(['required' => gateRequired()]);
+    }
     if ($method === 'POST' && $path === '/admin/reset') {
         requireRole('admin');
         $b = body();
         if (($b['confirm'] ?? '') !== 'RESET') throw new AppError(400, 'CONFIRM_NEEDED', 'Type RESET to confirm.');
+        ensureEvents(); ensureGate();
         tx(function () use ($b) {
             q('DELETE FROM bookings');
-            ensureEvents();
             q('DELETE FROM events');
+            q('DELETE FROM arrivals');
             if (($b['scope'] ?? '') === 'all') { q('DELETE FROM students'); q('DELETE FROM families'); }
         });
         send(['ok' => true]);

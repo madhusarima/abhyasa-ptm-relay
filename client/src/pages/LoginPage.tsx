@@ -6,13 +6,13 @@ import { LangSwitch } from '../components/Shell';
 import { useEventDate } from '../lib/config';
 import type { Overview } from '../types';
 
-type Mode = 'parent' | 'teacher' | 'admin';
+type Mode = 'parent' | 'teacher' | 'welcome' | 'admin';
 
 export default function LoginPage() {
   const { t } = useLang();
   const date = useEventDate();
   const [mode, setMode] = useState<Mode>('parent');
-  const names = { parent: t('parent'), teacher: t('teacher'), admin: t('admin') };
+  const names = { parent: t('parent'), teacher: t('teacher'), welcome: 'Welcome desk', admin: t('admin') };
   return (
     <main className="container login">
       <div className="login__top">
@@ -27,12 +27,13 @@ export default function LoginPage() {
         </div>
         <div className="login__card">
           <div className="cells" role="tablist" aria-label="Sign in as">
-            {(['parent', 'teacher', 'admin'] as Mode[]).map((m) => (
+            {(['parent', 'teacher', 'welcome', 'admin'] as Mode[]).map((m) => (
               <button key={m} type="button" role="tab" className="cell" aria-selected={mode === m} onClick={() => setMode(m)}>{names[m]}</button>
             ))}
           </div>
           {mode === 'parent' && <ParentForm />}
           {mode === 'teacher' && <TeacherForm />}
+          {mode === 'welcome' && <WelcomeForm />}
           {mode === 'admin' && <AdminForm />}
         </div>
       </section>
@@ -142,6 +143,32 @@ function AdminForm() {
       </label>
       {error && <p className="notice notice--error" role="alert">{error}</p>}
       <button className="btn btn--primary btn--block" disabled={busy || !pin}>Open office</button>
+    </form>
+  );
+}
+
+function WelcomeForm() {
+  const [pin, setPin] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError('');
+    try {
+      const r = await api.post<{ token: string }>('/api/auth/welcome-login', { pin });
+      setSession({ token: r.token, role: 'welcome', label: 'Welcome desk' });
+      navigate('/gate');
+    } catch (err) { setError((err as ApiError).message); } finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={submit} className="stack">
+      <h2>Welcome desk</h2>
+      <p className="muted">For the senior teacher at the school gate. Parents register here before they meet the teachers.</p>
+      <label className="field"><span className="field__label">Welcome desk PIN (4 digits)</span>
+        <input className="input input--pin" inputMode="numeric" pattern="[0-9]*" maxLength={4} type="password" autoComplete="one-time-code" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))} />
+      </label>
+      {error && <p className="notice notice--error" role="alert">{error}</p>}
+      <button className="btn btn--primary btn--block" disabled={busy || pin.length !== 4}>Open welcome desk</button>
     </form>
   );
 }

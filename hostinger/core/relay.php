@@ -12,12 +12,16 @@ function oneBooking(string $id): array { return bookingViews('WHERE b.id = ?', [
 
 // Attendance is recorded only here: the teacher taps Start Meeting.
 function startMeeting(string $id, string $teacherId, ?int $now = null): array {
+    ensureGate();   // creates tables outside the transaction (MySQL commits on CREATE)
     return tx(function () use ($id, $teacherId, $now) {
         $b = loadBooking($id, $teacherId);
         $t = row('SELECT is_paused FROM teachers WHERE id = ?' . lockSuffix(), [$teacherId]);
         row('SELECT id FROM families WHERE id = ?' . lockSuffix(), [$b['familyId']]);
         $b = loadBooking($id, $teacherId);
         needStatus($b, 'PENDING', 'Cannot start');
+        if (gateRequired() && scalar('SELECT COUNT(*) FROM arrivals WHERE family_id = ?', [$b['familyId']]) === 0) {
+            throw new AppError(409, 'NOT_REGISTERED', 'This family has not registered at the welcome desk yet. Please ask them to register there first.');
+        }
         if ((int) $t['is_paused'] === 1) throw new AppError(409, 'DESK_PAUSED', 'Resume your desk before starting a meeting.');
         if (scalar("SELECT COUNT(*) FROM bookings WHERE teacher_id = ? AND status = 'IN_PROGRESS'", [$teacherId]) > 0) {
             throw new AppError(409, 'DESK_BUSY', 'Finish the meeting in progress first.');
