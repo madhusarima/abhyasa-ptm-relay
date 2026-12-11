@@ -63,7 +63,7 @@ describe('meeting date', () => {
     const { setEventDate, getEventDate } = await import('../src/services/settingsService.js');
     const { cfg } = await import('./helpers.js');
     const db = freshDb(ROWS);
-    expect(getEventDate(db, cfg)).toBe('2026-12-12');
+    expect(getEventDate(db, cfg)).toBe('2026-11-12');
     expect(setEventDate(db, '2026-11-19')).toBe('2026-11-19');
     expect(getEventDate(db, cfg)).toBe('2026-11-19');
     for (const bad of ['2026-02-30', 'tomorrow', '', '2026-13-01', '1999-01-01', null]) expect(() => setEventDate(db, bad)).toThrow(/real date/);

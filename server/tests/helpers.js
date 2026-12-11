@@ -2,7 +2,7 @@ import { openDb } from '../src/db/connection.js';
 import { importStudents } from '../src/services/importService.js';
 import { setGateRequired } from '../src/services/gateService.js';
 
-export const cfg = { sessionSecret: 'test-secret', adminPin: '123456', eventDate: '2026-12-12', slotDurationSec: 300, changeoverSec: 60, nodeEnv: 'test' };
+export const cfg = { sessionSecret: 'test-secret', adminPin: '123456', eventDate: '2026-11-12', slotDurationSec: 300, changeoverSec: 60, nodeEnv: 'test' };
 
 export function freshDb(csvRows = []) {
   const db = openDb(':memory:');

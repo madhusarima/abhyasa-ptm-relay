@@ -29,7 +29,7 @@ if (is_file($lock)) {
             'db' => ['driver' => 'mysql', 'host' => $host, 'name' => $name, 'user' => $user, 'pass' => $pass],
             'secret' => bin2hex(random_bytes(32)),
             'adminPin' => $pin,
-            'eventDate' => '2026-12-12',
+            'eventDate' => '2026-11-12',
             'durationSec' => 300,
             'changeoverSec' => 60,
         ];
